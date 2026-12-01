@@ -46,6 +46,19 @@ Push notifications for the team
 - iPhone: first Safari > Share > "Add to Home Screen", open the app from that icon, then tap the bell.
 - The admin sees in Avisos who has it switched on ("Móvil · 1 dispositivo").
 
+"I can't give this class" (teacher asks, Xema or Laia decide)
+- Teacher: on a future class, "No puedo dar esta clase" > reason > this day only or the rest of the booking > optional note.
+  The class stays theirs until an admin answers. They can withdraw the request while it is pending.
+- Admins get a push at once (URGENTE if the class is within 48 h) and review it at the top of Panel ("Panel (2)" on the tab):
+  Pasar a otro profe (refused if that teacher is busy) / Anular la clase (a booking left with no classes becomes "Cancelada":
+  check if the deposit must be refunded) / Sigue en pie. The teacher gets the answer by push; the new teacher too.
+  The client gets nothing automatic: after deciding, the app offers a ready WhatsApp message for the client.
+- Everything is kept in the Airtable table "Cancelaciones" and in the booking's "Notas internas".
+- The table is created automatically on first use if AIRTABLE_TOKEN has the scope schema.bases:write.
+  If not, create it by hand: table "Cancelaciones", first column "Resumen", then (single line text is fine for all):
+  Estado, Profesor, Clases, Fechas, Primera fecha, Cliente, Referencia, Reserva, WhatsApp cliente, Motivo, Nota,
+  Pedida el, Decisión, Nuevo profesor, Revisada por, Revisada el.
+
 Reminders to clients (paid bookings only, by email, and by WhatsApp if NOTIFY_CLIENT_WA=1)
 - 7 days before: "we are waiting for you" + a button to tell Laia on WhatsApp anything they need for the class.
 - The evening before: how to get there: exact map, the directions of that meeting point, Laia's phone.

@@ -320,6 +320,9 @@ audio{width:100%;max-width:100%}
 .cashbox{display:grid;gap:10px}.cashbox .inp{font-size:1.6rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .mrow{flex-wrap:wrap}.mrow>.grow{flex:1 1 100%}.mrow>.amt{margin-right:auto}
 .row .amt{font-family:var(--f-display);font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cxl-item{border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px;background:var(--surface)}.cxl-item.urgent{border-color:var(--bad)}
+.cxl-wait{display:grid;gap:8px;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--warn-bg);color:var(--warn)}
+.cxl-wait .actions{margin:0}
 .cashgrp{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}.cashgrp:first-of-type{border-top:0;padding-top:0}
 .dp{display:grid;grid-template-columns:.8fr 1.5fr 1fr;gap:8px}
 .sumline{font-weight:700;background:var(--sunk);border-radius:12px;padding:10px 14px}
@@ -814,6 +817,28 @@ const DEMO={
           byDiscipline:[{label:'Esquí privada',n:17},{label:'Niños',n:8},{label:'Snowboard',n:6},{label:'Grupo',n:4},{label:'Freeride',n:1}],
           byOrigin:[{label:'Web',n:26},{label:'WhatsApp',n:7},{label:'Hotel',n:3}],byLanguage:[{label:'Español',n:19},{label:'Français',n:8},{label:'English',n:6},{label:'Català',n:3}]}};
     }
+    if(route==='cancel'){
+      const line=r=>`${r.date} ${r.start}-${r.end}`;
+      if(!this.cxl){const r=this.rows.find(x=>x.teacher==='Jasone'&&!x.block&&x.date>today()&&x.date<=addDays(today(),2))||this.rows.find(x=>x.teacher==='Jasone'&&!x.block&&x.date>today());
+        this.cxl=r?[{id:'cx1',state:'Pendiente',teacher:'Jasone',occIds:[r.id],dates:[line(r)],first:r.date,client:r.booking.client,ref:r.booking.ref,clientWa:'https://wa.me/34600000000',
+          reason:'Estoy enfermo/a',note:'Fiebre desde anoche. Kike está libre esa mañana.',at:new Date().toISOString(),decision:'',newTeacher:'',by:'',urgent:r.date<=addDays(today(),2)}]:[];}
+      if(method==='GET')return {items:me.role===ADMIN?this.cxl:this.cxl.filter(r=>r.teacher===me.name)};
+      const x=this.cxl.find(r=>r.id===id);
+      if(method==='DELETE'){if(!x||x.state!=='Pendiente')throw new Error('Esa petición ya no está pendiente.');x.state='Retirada';return {ok:true}}
+      if(method==='POST'&&!id){const c=this.rows.find(r=>r.id===body.occId);
+        if(this.cxl.some(r=>r.state==='Pendiente'&&r.occIds.includes(c.id)))throw new Error('Ya hay una petición pendiente para esta clase. Laia la está mirando.');
+        const rows=body.scope==='rest'?this.rows.filter(r=>r.teacher===c.teacher&&!r.block&&!r.done&&r.booking.ref===c.booking.ref&&r.date>=c.date):[c];
+        const urgent=c.date<=addDays(today(),2);
+        this.cxl.unshift({id:'cx'+Date.now(),state:'Pendiente',teacher:c.teacher,occIds:rows.map(r=>r.id),dates:rows.map(line),first:c.date,client:c.booking.client,ref:c.booking.ref,clientWa:'',reason:body.reason,note:body.note||'',urgent});
+        return {ok:true,urgent,classes:rows.length}}
+      if(method==='POST'&&id){if(!x||x.state!=='Pendiente')throw new Error('Esa petición ya no está pendiente.');
+        const live=this.rows.filter(r=>x.occIds.includes(r.id));
+        if(body.action==='reassign'){this.conf(body.teacher,live.map(r=>r.date),live[0].start,live[0].end);live.forEach(r=>r.teacher=body.teacher);x.newTeacher=body.teacher;}
+        if(body.action==='cancel')this.rows=this.rows.filter(r=>!x.occIds.includes(r.id));
+        x.state={cancel:'Anulada',reassign:'Pasada a otro profe',reject:'Rechazada'}[body.action];x.by=me.name;x.urgent=false;
+        this.logChange(`${me.name} · ${x.state.toLowerCase()}: ${x.client} · ${x.teacher}`);
+        return {ok:true,state:x.state,classes:live.length,newTeacher:x.newTeacher,bookingCancelled:false,clientWa:x.clientWa,client:x.client,dates:live.map(line)}}
+    }
     if(route==='team'){if(!this.plist)this.call('profiles','GET');return {team:this.plist.filter(p=>p.active&&p.name!=='Laia').map(p=>({name:p.name,role:p.role,photo:'',disciplines:p.disciplines}))};}
     if(route==='schedule'){let from=qs.get('from'),to=qs.get('to');const who=qs.get('who');if(me.role===OCC)from=to=today();
       const names=who==='all'?this.team:[who||me.name];
@@ -905,7 +930,7 @@ async function api(path,{method='GET',body}={}){
   if(!r.ok) throw new Error(d.error||'Error inesperado.');
   return d;
 }
-function invalidate(){U.cache={};U.pending={};U.dash=null}
+function invalidate(){U.cache={};U.pending={};U.dash=null;U.cxl=null}
 function need(who,from,to){
   const key=who+'|'+from+'|'+to;
   if(U.cache[key]) return U.cache[key];
@@ -939,7 +964,8 @@ function loginView(){
 }
 function header(){
   const m=U.me;
-  const tabs=isAdmin()?[['panel','Panel'],['equipo','Equipo'],...(U.me.teaches?[['hoy','Mis clases'],['libre','Disponible']]:[]),['mes','Mes'],['avisos','Avisos'],['perfiles','Perfiles']]:[];
+  const nCx=(U.cxl||[]).filter(r=>r.state==='Pendiente').length;
+  const tabs=isAdmin()?[['panel',nCx?`Panel (${nCx})`:'Panel'],['equipo','Equipo'],...(U.me.teaches?[['hoy','Mis clases'],['libre','Disponible']]:[]),['mes','Mes'],['avisos','Avisos'],['perfiles','Perfiles']]:[];
   return `${U.demo?'<div class="demo-bar">Modo demo · datos de ejemplo, nada se guarda en Airtable</div>':''}
   <header class="top"><div class="top-in">
     <img class="top-logo" src="${A.logoWhite}" alt="Eth Sanglier">
@@ -983,7 +1009,7 @@ function classCard(c,{own=true,showTeacher=false}={}){
     ${c.done&&c.cash>0?`<p class="money ok"><span><small>Cobrado en efectivo</small><b>${eur(c.cash)}</b></span></p>`:''}
     ${c.done?`<p class="report"><span>${esc(c.summary)}</span><span class="muted">Cerrada por ${esc(c.closedBy)}</span></p>`:''}
     ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button></div>`
-      :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button>`)
+      :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button>${pend||isShared()?'':cxlBox(c)}`)
       :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}</div>`}
   </article>`;
 }
@@ -1001,6 +1027,7 @@ function hoyView(){
   const from=addDays(today(),-14), to=addDays(today(),45);
   const inWindow=d>=from&&d<=to;
   const items=inWindow?need(m.name,from,to):need(m.name,d,d);
+  if(!isShared())needCxl();
   const head=`<div class="person">${avatar(m.name,m.photo,'lg')}<div><h1>${isShared()?esc(m.name):'Hola, '+esc(m.name)}</h1>
     <p class="muted">${isShared()?'Perfil compartido · ves y cierras las clases asignadas a '+esc(m.name):'Tus clases y tu disponibilidad'}</p></div></div>`;
   if(!items) return head+dateNav()+'<p class="loading">Cargando tus clases…</p>';
@@ -1107,6 +1134,7 @@ function panelView(){
   const bars=(rows)=>{const mx=Math.max(1,...rows.map(r=>r.n));return `<div class="hbars">${rows.slice(0,6).map(r=>`<div class="hbar"><span class="nm">${esc(r.label)}</span><span class="track"><i class="done" style="width:${r.n/mx*100}%"></i></span><span class="n">${r.n}</span></div>`).join('')}</div>`};
   return `<div class="card-h"><h1>Hola, ${esc(U.me.name)}</h1><button class="btn primary" data-act="newClass">Nueva clase</button></div>
   <p class="muted">${esc(fmtDate(D.today,{weekday:'long',day:'numeric',month:'long'}))} · ${esc(D.now)}</p>
+  ${cxlPanel()}
   <div class="kpis">
     <div class="kpi"><b>${t.classes}</b><span>Clases hoy</span></div>
     <div class="kpi"><b>${num(t.hours)}</b><span>Horas hoy</span></div>
@@ -1328,6 +1356,88 @@ function moreDaysSheet(){
     'Laia verá el cambio en su panel para cobrarlo.');
 }
 
+/* ---------------- "no puedo dar esta clase": the teacher asks, Xema or Laia decide ---------------- */
+const CXL_REASONS=['Estoy enfermo/a','Lesión','Asunto personal','El cliente no puede venir','Mal tiempo o pistas cerradas','Otro'];
+function needCxl(){
+  if(isShared()) return [];
+  if(U.cxl) return U.cxl;
+  if(!U.pending.cxl){U.pending.cxl=true;api('cancel').then(d=>{U.cxl=d.items||[];U.cxlErr='';delete U.pending.cxl;render()})
+    .catch(e=>{U.cxl=[];U.cxlErr=e.message;delete U.pending.cxl;render()})}
+  return null;
+}
+const cxlFor=id=>(U.cxl||[]).find(r=>r.state==='Pendiente'&&r.occIds.includes(id));
+const cxlDate=x=>{const [d,t]=String(x).split(' ');return esc(fmtDate(d))+(t?' '+esc(t):'')};
+const fn1=s=>String(s||'').trim().split(/\s+/)[0];
+function cxlBox(c){
+  const rq=cxlFor(c.id);
+  if(rq) return `<div class="cxl-wait"><strong>Has pedido no dar esta clase</strong><span class="small">${esc(rq.reason)}. Laia o Xema te responden en el móvil. Hasta entonces, la clase sigue siendo tuya.</span>
+    <div class="actions"><button class="btn sm" data-act="cxlWithdraw" data-id="${rq.id}">Ya puedo, retirar la petición</button></div></div>`;
+  return `<button class="btn block ghost" data-act="cxlOpen" data-id="${c.id}">No puedo dar esta clase</button>`;
+}
+function cxlSheet(){
+  const X=U.cx,c=findItem(X.id);if(!c)return '';
+  const b=c.booking||{}, urgent=c.date<=addDays(today(),2);
+  const laiaTxt=`Hola Laia, soy ${U.me.name}. No puedo dar la clase de ${b.client||''} del ${fmtDate(c.date)} a las ${c.start}. Te lo he pedido en la app.`;
+  return sheet('No puedo dar esta clase',`
+    <div class="step"><h3><b>1</b>¿Qué pasa?</h3><div class="chips">${CXL_REASONS.map(r=>`<button type="button" class="chip" data-act="cxlReason" data-v="${esc(r)}" aria-pressed="${X.reason===r}">${esc(r)}</button>`).join('')}</div></div>
+    <div class="step"><h3><b>2</b>¿Qué días?</h3><div class="chips">
+      <button type="button" class="chip" data-act="cxlScope" data-v="one" aria-pressed="${X.scope==='one'}">Solo este día</button>
+      <button type="button" class="chip" data-act="cxlScope" data-v="rest" aria-pressed="${X.scope==='rest'}">Este y los siguientes de esta reserva</button></div></div>
+    <div class="step"><h3><b>3</b>Algo más para Laia</h3><p class="small muted">Opcional. Si sabes quién te la puede cubrir, ponlo aquí.</p>
+      <textarea class="inp" id="cx-note" rows="3" placeholder="Por ejemplo: Kike está libre esa mañana">${esc(X.note)}</textarea></div>
+    ${urgent?`<div class="banner bad"><strong>Es para muy pronto</strong><span class="small">Envíalo y además escribe a Laia ahora, para que le dé tiempo a buscar a alguien.</span>
+      ${U.laiaWa?`<a class="btn" href="${wa(U.laiaWa,laiaTxt)}" target="_blank" rel="noopener">WhatsApp a Laia</a>`:''}</div>`:''}
+    <p class="err">${esc(X.err||'')}</p>
+    <button class="btn huge primary" data-act="cxlSend" ${X.saving?'disabled':''}>${X.saving?'Enviando…':'Enviar a Laia y Xema'}</button>`,
+    `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}. Hasta que te respondan, la clase sigue siendo tuya.`);
+}
+function cxlPanel(){
+  const L=needCxl();
+  if(!L) return '';
+  if(U.cxlErr) return `<div class="banner warn"><strong>Cancelaciones</strong><span class="small">${esc(U.cxlErr)}</span></div>`;
+  const pend=L.filter(r=>r.state==='Pendiente'), done=L.filter(r=>r.state!=='Pendiente').slice(0,5);
+  return `<section class="card"><div class="card-h"><h2>Clases que un profe no puede dar</h2><span class="pill ${pend.length?'bad':'ok'}">${pend.length}</span></div>
+    ${pend.length?`<p class="small muted">Pásala a otro profe, anúlala o dile que sigue en pie. El profe recibe la respuesta en el móvil.</p>
+    <div class="list">${pend.map(r=>`<div class="cxl-item ${r.urgent?'urgent':''}">
+      <div class="card-h"><span><strong>${esc(r.teacher)} · ${esc(r.client)}</strong><br><span class="small muted">${r.dates.map(cxlDate).join(' · ')}${r.ref?' · '+esc(r.ref):''}</span></span>${r.urgent?'<span class="pill bad">Urgente</span>':''}</div>
+      <p class="small"><b>${esc(r.reason)}</b>${r.note?' · '+esc(r.note):''}</p>
+      <div class="actions"><button class="btn primary" data-act="cxlDecide" data-id="${r.id}" data-a="reassign">Pasar a otro profe</button>
+        <button class="btn" data-act="cxlDecide" data-id="${r.id}" data-a="cancel">Anular la clase</button>
+        <button class="btn ghost" data-act="cxlDecide" data-id="${r.id}" data-a="reject">Sigue en pie</button></div></div>`).join('')}</div>`
+    :'<p class="empty">Ningún profe ha pedido anular nada.</p>'}
+    ${done.length?`<p class="small muted">Últimas decisiones</p><div class="list">${done.map(r=>`<div class="row"><span class="grow"><strong>${esc(r.teacher)} · ${esc(r.client)}</strong>
+      <span class="small muted">${r.dates.map(cxlDate).join(' · ')} · ${esc(r.state)}${r.newTeacher?' ('+esc(r.newTeacher)+')':''}${r.by?' · '+esc(r.by):''}</span></span></div>`).join('')}</div>`:''}
+  </section>`;
+}
+function cxlDecideSheet(){
+  const Z=U.cz,r=Z.req;
+  const titles={reassign:'Pasar a otro profe',cancel:'Anular la clase',reject:'La clase sigue en pie'};
+  const sub=`${esc(r.teacher)} · ${esc(r.client)} · ${r.dates.map(cxlDate).join(' · ')}`;
+  if(Z.result){
+    const R=Z.result, when=(R.dates||[]).map(x=>{const [d,t]=x.split(' ');return fmtDate(d)+' '+(t||'').split('-')[0]}).join(', ');
+    const msg=Z.a==='cancel'?`Hola ${fn1(r.client)}, soy Laia, de Eth Sànglier. Lo sentimos mucho, pero tenemos que anular tu clase del ${when}. ¿Buscamos otra fecha o prefieres que te devolvamos el dinero?`
+      :`Hola ${fn1(r.client)}, soy Laia, de Eth Sànglier. Un pequeño cambio: tu clase del ${when} la dará ${R.newTeacher}. Todo lo demás sigue igual. ¡Nos vemos en la montaña!`;
+    const link=r.clientWa?r.clientWa+(r.clientWa.includes('?')?'&':'?')+'text='+encodeURIComponent(msg):'';
+    return sheet('Hecho',`<div class="banner ok"><strong>${Z.a==='reject'?`${esc(fn1(r.teacher))} ya sabe que la clase sigue en pie.`:Z.a==='reassign'?`La clase ya es de ${esc(R.newTeacher)}. Los dos lo reciben en el móvil.`:`Clase anulada. ${esc(fn1(r.teacher))} lo recibe en el móvil.`}</strong>
+      ${R.bookingCancelled?'<span class="small">La reserva se ha quedado sin clases y ahora está Cancelada. Mira si hay que devolver la señal.</span>':''}</div>
+      ${Z.a!=='reject'?`<p class="small muted">Al cliente no le llega nada automático. Avísale tú:</p><textarea class="inp msg" rows="4" readonly>${esc(msg)}</textarea>
+        ${link?`<a class="btn huge primary" href="${esc(link)}" target="_blank" rel="noopener">Avisar al cliente por WhatsApp</a>`:'<p class="wa-note">Esta reserva no tiene WhatsApp. Copia el texto y envíaselo por donde puedas.</p>'}`:''}
+      <button class="btn block ghost" data-act="closeSheet">Cerrar</button>`,sub);
+  }
+  let top='';
+  if(Z.a==='reassign'){
+    const team=needTeam();
+    top=team?`<div class="step"><h3><b>1</b>¿Quién la da?</h3><div class="chips">${team.filter(p=>p.role!==OCC&&p.name!==r.teacher&&(p.role!==ADMIN||(p.disciplines||[]).length)).map(p=>`<button type="button" class="chip" data-act="czTeacher" data-v="${esc(p.name)}" aria-pressed="${Z.teacher===p.name}">${esc(p.name)}</button>`).join('')}</div>
+      <p class="small muted">Si ese profe ya tiene algo a esa hora, la app te lo dice y no cambia nada.</p></div>`:'<p class="loading">Cargando el equipo…</p>';
+  }
+  if(Z.a==='cancel') top=`<div class="banner bad"><span class="small">La clase se quita de la agenda y de los recordatorios. Si la reserva se queda sin clases, pasa a <b>Cancelada</b>. Al cliente no le llega nada automático: después te dejo el mensaje listo.</span></div>`;
+  if(Z.a==='reject') top=`<p class="small muted">${esc(fn1(r.teacher))} recibe un aviso de que la clase sigue siendo suya.</p>`;
+  return sheet(titles[Z.a],`${top}
+    <div class="step"><h3>Mensaje para ${esc(fn1(r.teacher))}</h3><p class="small muted">Opcional. Le llega junto con la respuesta.</p><textarea class="inp" id="cz-note" rows="2">${esc(Z.comment||'')}</textarea></div>
+    <p class="err">${esc(Z.err||'')}</p>
+    <button class="btn huge primary" data-act="czSave" ${Z.saving?'disabled':''}>${Z.saving?'Guardando…':titles[Z.a]}</button>`,sub);
+}
+
 /* ---------------- admin: notices (email + WhatsApp, night before and morning of) ---------------- */
 function needNotify(){
   const k=U.nk||'night';U.notify=U.notify||{};
@@ -1499,6 +1609,8 @@ function modalView(){
   if(U.modal.type==='newProf') return newProfSheet();
   if(U.modal.type==='newClass') return newClassSheet();
   if(U.modal.type==='moreDays') return moreDaysSheet();
+  if(U.modal.type==='cxl') return cxlSheet();
+  if(U.modal.type==='cxlDec') return cxlDecideSheet();
   return '';
 }
 
@@ -1636,6 +1748,25 @@ const ACT={
     catch(e){N.saving=false;N.err=e.message;render()}},
   extend:async d=>{const c=findItem(d.id);
     try{const r=await api(`classes/${d.id}/extend`,{method:'POST',body:{minutes:+d.min}});c.end=r.end;c.hours=(toMin(c.end)-toMin(c.start))/60;toast(`Clase alargada hasta las ${r.end}`);U.dash=null;render()}catch(e){toast(e.message)}},
+  cxlOpen:d=>{U.cx={id:d.id,reason:'',scope:'one',note:'',err:''};U.modal={type:'cxl'};render()},
+  cxlReason:d=>{const X=U.cx;if($('cx-note'))X.note=$('cx-note').value;X.reason=d.v;X.err='';render()},
+  cxlScope:d=>{const X=U.cx;if($('cx-note'))X.note=$('cx-note').value;X.scope=d.v;render()},
+  cxlSend:async()=>{const X=U.cx;X.note=($('cx-note')?.value||X.note||'').trim();
+    if(!X.reason){X.err='Elige qué pasa.';return render()}
+    if(X.reason==='Otro'&&X.note.length<3){X.err='Cuéntale a Laia qué pasa en la nota.';return render()}
+    X.saving=true;render();
+    try{const r=await api('cancel',{method:'POST',body:{occId:X.id,scope:X.scope,reason:X.reason,note:X.note}});
+      U.modal=null;U.cxl=null;U.dash=null;toast(r.urgent?'Enviado. Escríbele también a Laia, que es para muy pronto.':'Enviado a Laia y Xema. La respuesta te llega al móvil.');render()}
+    catch(e){X.saving=false;X.err=e.message;render()}},
+  cxlWithdraw:async(d,el)=>{if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='¿Seguro? Toca otra vez';return}
+    try{await api('cancel/'+d.id,{method:'DELETE'});U.cxl=null;U.dash=null;toast('Petición retirada. La clase sigue siendo tuya.');render()}catch(e){toast(e.message)}},
+  cxlDecide:d=>{const req=(U.cxl||[]).find(r=>r.id===d.id);if(!req)return;U.cz={id:d.id,a:d.a,req,teacher:'',comment:'',err:''};U.modal={type:'cxlDec'};render()},
+  czTeacher:d=>{const Z=U.cz;if($('cz-note'))Z.comment=$('cz-note').value;Z.teacher=d.v;Z.err='';render()},
+  czSave:async()=>{const Z=U.cz;Z.comment=($('cz-note')?.value||Z.comment||'').trim();
+    if(Z.a==='reassign'&&!Z.teacher){Z.err='Elige quién la da.';return render()}
+    Z.saving=true;render();
+    try{Z.result=await api('cancel/'+Z.id+'/decide',{method:'POST',body:{action:Z.a,teacher:Z.teacher,comment:Z.comment}});Z.saving=false;invalidate();render()}
+    catch(e){Z.saving=false;Z.err=e.message;render()}},
   moreDays:d=>openMD(d.id),
   otherClass:d=>{const c=findItem(d.id),b=c.booking||{},digits=String(b.wa||'').replace(/\D/g,'');
     const later=toMin(c.end)<=16*60?c.end:'10:00', day=toMin(c.end)<=16*60?c.date:addDays(c.date,1);

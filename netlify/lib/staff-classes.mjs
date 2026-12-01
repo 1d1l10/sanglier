@@ -62,7 +62,7 @@ export async function appendNote(resId, who, text) {
 
 /* ---------- checks ---------- */
 /** slots: [{ date, start, end }] — each day can have its own times. Refused with the first clash found. */
-async function conflicts(teacher, slots, ignoreIds = []) {
+export async function conflicts(teacher, slots, ignoreIds = []) {
   const sorted = [...slots].sort((a, b) => a.date.localeCompare(b.date));
   const rows = await rowsFor([teacher], sorted[0].date, sorted[sorted.length - 1].date, { role: ADMIN });
   for (const { date: d, start, end } of sorted) {

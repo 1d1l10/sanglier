@@ -16,6 +16,7 @@ import { upcoming, sampleMessages, confirmAttendance, langOf, loadPoints } from 
 import { waNumber, validEmail } from "../lib/staff-digest.mjs";
 import { Refused, createClass, extendClass, addDays_ as addBookingDays, recentChanges } from "../lib/staff-classes.mjs";
 import { parseAmount, checkCash, applyCash, cashLedger, handover, moneyPanel } from "../lib/staff-cash.mjs";
+import { REASONS, listRequests, requestCancel, withdrawCancel, decideCancel } from "../lib/staff-cancel.mjs";
 
 /* ---------------- helpers ---------------- */
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -308,6 +309,17 @@ export default async (req, context) => {
         const body = await req.json().catch(() => ({}));
         return json({ ok: true, ...(await addBookingDays(me, id, body)) });
       }
+      return err(404, "Ruta no encontrada.");
+    }
+
+    /* ---------- "I can't give this class": the teacher asks, Xema or Laia decide (lib/staff-cancel.mjs) ---------- */
+    if (route === "cancel") {
+      if (isShared) return err(403, "Este perfil no puede pedir cancelaciones. Habla con Laia.");
+      if (req.method === "GET" && !id) return json({ items: await listRequests(me), reasons: REASONS });
+      const body = await req.json().catch(() => ({}));
+      if (req.method === "POST" && !id) return json({ ok: true, ...(await requestCancel(me, body)) });
+      if (req.method === "POST" && id && parts[2] === "decide") return json(await decideCancel(me, id, body));
+      if (req.method === "DELETE" && id) return json(await withdrawCancel(me, id));
       return err(404, "Ruta no encontrada.");
     }
 
