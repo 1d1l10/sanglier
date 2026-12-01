@@ -15,6 +15,7 @@
   --ok:#1D7447; --ok-bg:#DFF1E6; --warn:#8F5404; --warn-bg:#FAEED6; --bad:#B4232E; --bad-bg:#FBE3E4;
   --lv-verde:#2E7D32; --lv-azul:#1E5BB8; --lv-roja:#C62828; --lv-negra:#161616;
   --gold:#9C720C; --silver:#66727E; --bronze:#935529;
+  --fit-yes:#1D7447; --fit-yes-bg:#DFF1E6; --fit-part:#6E5A00; --fit-part-bg:#FFF2B3; --fit-no:#A33F00; --fit-no-bg:#FFE0CC;
   --tap:60px; --tap-lg:76px;
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -25,14 +26,16 @@
   --accent:#E0505B; --accent-ink:#FFFFFF;
   --ok:#5CC48C; --ok-bg:#132B1E; --warn:#E3A84A; --warn-bg:#2F240E; --bad:#F07A82; --bad-bg:#371A1E;
   --lv-verde:#3E9B43; --lv-azul:#3B7BE0; --lv-roja:#DE3B3B; --lv-negra:#000000;
-  --gold:#D9AA3A; --silver:#A9B5BF; --bronze:#C98552; color-scheme:dark}}
+  --gold:#D9AA3A; --silver:#A9B5BF; --bronze:#C98552; color-scheme:dark;
+  --fit-yes:#5CC48C; --fit-yes-bg:#132B1E; --fit-part:#EBD25E; --fit-part-bg:#2C2608; --fit-no:#F59A5C; --fit-no-bg:#35200F}}
 :root[data-theme="dark"]{
   --navy:#1E2D58; --navy-2:#16224A; --on-navy:#FFFFFF; --on-navy-dim:#AEB9D6;
   --bg:#0A1020; --surface:#131C30; --sunk:#1B2740; --ink:#E7ECF5; --muted:#9AA6BC; --line:#2A3753;
   --accent:#E0505B; --accent-ink:#FFFFFF;
   --ok:#5CC48C; --ok-bg:#132B1E; --warn:#E3A84A; --warn-bg:#2F240E; --bad:#F07A82; --bad-bg:#371A1E;
   --lv-verde:#3E9B43; --lv-azul:#3B7BE0; --lv-roja:#DE3B3B; --lv-negra:#000000;
-  --gold:#D9AA3A; --silver:#A9B5BF; --bronze:#C98552; color-scheme:dark}
+  --gold:#D9AA3A; --silver:#A9B5BF; --bronze:#C98552; color-scheme:dark;
+  --fit-yes:#5CC48C; --fit-yes-bg:#132B1E; --fit-part:#EBD25E; --fit-part-bg:#2C2608; --fit-no:#F59A5C; --fit-no-bg:#35200F}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body);font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
@@ -310,6 +313,15 @@ audio{width:100%;max-width:100%}
 .logrow:first-child{border-top:0}.logrow small{color:var(--muted)}
 .stepper{display:flex;align-items:center;gap:14px}.stepper b{font-family:var(--f-display);font-size:1.9rem;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 .chip small{display:block;font-size:.72rem;font-weight:600;line-height:1.1}.chip.busy{opacity:.55}
+.chip.fit{text-align:left;max-width:100%}
+.chip.fit-yes{background:var(--fit-yes-bg);color:var(--fit-yes);border-color:var(--fit-yes)}
+.chip.fit-part{background:var(--fit-part-bg);color:var(--fit-part);border-color:var(--fit-part)}
+.chip.fit-no{background:var(--fit-no-bg);color:var(--fit-no);border-color:var(--fit-no)}
+.chip.fit[aria-pressed="true"]{background:var(--navy);color:var(--on-navy);border-color:var(--navy);box-shadow:inset 6px 0 0 var(--fit-c)}
+.chip.fit-yes{--fit-c:var(--fit-yes)}.chip.fit-part{--fit-c:var(--fit-part)}.chip.fit-no{--fit-c:var(--fit-no)}
+.fit-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;font-weight:700}
+.fit-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid}
+.fit-legend .y i{background:var(--fit-yes-bg);border-color:var(--fit-yes)}.fit-legend .p i{background:var(--fit-part-bg);border-color:var(--fit-part)}.fit-legend .n i{background:var(--fit-no-bg);border-color:var(--fit-no)}
 .chip.tall{min-height:60px;line-height:1.15;padding-top:6px;padding-bottom:6px}
 .meet{display:flex;align-items:center;gap:10px;background:var(--sunk);border-radius:12px;padding:10px 14px;font-weight:600;font-size:.95rem}
 .meet svg{width:26px;height:26px;flex:none}.meet-t{display:grid;gap:1px}.meet-t small{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;opacity:.8}.meet-t b{font-family:var(--f-display);font-size:1.45rem;line-height:1.1}
@@ -821,7 +833,7 @@ const DEMO={
       const line=r=>`${r.date} ${r.start}-${r.end}`;
       if(!this.cxl){const r=this.rows.find(x=>x.teacher==='Jasone'&&!x.block&&x.date>today()&&x.date<=addDays(today(),2))||this.rows.find(x=>x.teacher==='Jasone'&&!x.block&&x.date>today());
         this.cxl=r?[{id:'cx1',state:'Pendiente',teacher:'Jasone',occIds:[r.id],dates:[line(r)],first:r.date,client:r.booking.client,ref:r.booking.ref,clientWa:'https://wa.me/34600000000',
-          reason:'Estoy enfermo/a',note:'Fiebre desde anoche. Kike está libre esa mañana.',at:new Date().toISOString(),decision:'',newTeacher:'',by:'',urgent:r.date<=addDays(today(),2)}]:[];}
+          reason:'Estoy enfermo/a',note:'Fiebre desde anoche. Zapico está libre esa mañana.',at:new Date().toISOString(),decision:'',newTeacher:'',by:'',urgent:r.date<=addDays(today(),2)}]:[];}
       if(method==='GET')return {items:me.role===ADMIN?this.cxl:this.cxl.filter(r=>r.teacher===me.name)};
       const x=this.cxl.find(r=>r.id===id);
       if(method==='DELETE'){if(!x||x.state!=='Pendiente')throw new Error('Esa petición ya no está pendiente.');x.state='Retirada';return {ok:true}}
@@ -930,7 +942,7 @@ async function api(path,{method='GET',body}={}){
   if(!r.ok) throw new Error(d.error||'Error inesperado.');
   return d;
 }
-function invalidate(){U.cache={};U.pending={};U.dash=null;U.cxl=null}
+function invalidate(){U.cache={};U.pending={};U.dash=null;U.cxl=null;U.ncBusy=null}
 function need(who,from,to){
   const key=who+'|'+from+'|'+to;
   if(U.cache[key]) return U.cache[key];
@@ -1297,6 +1309,46 @@ function openNC(pre={}){
   if(isAdmin()){needTeam();loadBusy(U.nc.date)}
   render();
 }
+/* ---------------- does a teacher fit in these days and times? green / yellow / orange ---------------- */
+// slots: [{date,start,hours}]. Looks at EVERY class and block of the teacher on each of those days.
+function fitOf(name,slots,items,ignore=[]){
+  const many=new Set(slots.map(x=>x.date)).size>1, day=d=>many?fmtDate(d,{weekday:'short',day:'numeric'})+' ':'';
+  let want=0,free=0;const busy=[],gaps=[],others=[];
+  for(const x of slots){
+    const st=toMin(x.start),en=st+Math.round(x.hours*60);want+=en-st;
+    const mine=items.filter(c=>c.teacher===name&&c.date===x.date&&!ignore.includes(c.id));
+    const whole=mine.find(c=>c.wholeDay);
+    if(whole){busy.push(day(x.date)+'día no disponible');continue}
+    const over=mine.filter(c=>toMin(c.start)<en&&toMin(c.end)>st).sort((a,b)=>toMin(a.start)-toMin(b.start));
+    mine.filter(c=>!over.includes(c)).forEach(c=>others.push(day(x.date)+c.start+'–'+c.end));
+    let cur=st;const g=[];
+    for(const c of over){if(toMin(c.start)>cur)g.push([cur,toMin(c.start)]);cur=Math.max(cur,toMin(c.end))}
+    if(cur<en)g.push([cur,en]);
+    free+=g.reduce((a,y)=>a+y[1]-y[0],0);
+    over.forEach(c=>busy.push(day(x.date)+c.start+'–'+c.end+(c.block?' (bloqueo)':'')));
+    if(over.length||many)g.forEach(y=>gaps.push(day(x.date)+hmAdd('00:00',y[0])+'–'+hmAdd('00:00',y[1])));
+  }
+  const level=free>=want?'yes':free<=0?'no':'part';
+  const cut=a=>a.length>3?a.slice(0,3).join(', ')+'…':a.join(', ');
+  const note=level==='yes'?(others.length?`Libre · ${many?'esos días':'ese día'} tiene `+cut(others):'Libre')
+    :level==='part'?'Cabe en parte: libre '+cut(gaps)+' · ocupado '+cut(busy)
+    :'No cabe · ocupado '+cut(busy);
+  return {level,note};
+}
+const FIT_ORDER={yes:0,part:1,no:2};
+const fitLegend='<p class="fit-legend"><span class="y"><i></i>Libre</span><span class="p"><i></i>Cabe en parte</span><span class="n"><i></i>No cabe</span></p>';
+/** teacher chips coloured by fit. people: team rows; items: schedule rows of those days (null = still loading) */
+function fitChips(act,selected,people,slots,items,ignore=[],firstOf=()=>1){
+  if(!items) return '<span class="small muted">Mirando la agenda del equipo…</span>';
+  return people.map(p=>({p,f:fitOf(p.name,slots,items,ignore)}))
+    .sort((a,b)=>FIT_ORDER[a.f.level]-FIT_ORDER[b.f.level]||firstOf(a.p)-firstOf(b.p)||a.p.name.localeCompare(b.p.name))
+    .map(({p,f})=>`<button type="button" class="chip tall fit fit-${f.level}" data-act="${act}" data-v="${esc(p.name)}" aria-pressed="${selected===p.name}">${esc(p.name)}${p.role===OCC?' · compartido':''}<small>${esc(f.note)}</small></button>`).join('');
+}
+/** schedule rows of the whole team for every date in slots (loads what is missing; null until all are there) */
+function busyFor(slots){
+  const dates=[...new Set(slots.map(x=>x.date))];dates.forEach(loadBusy);
+  return dates.every(d=>(U.ncBusy||{})[d])?dates.flatMap(d=>U.ncBusy[d]):null;
+}
 function loadBusy(date){
   U.ncBusy=U.ncBusy||{};
   if(U.ncBusy[date]||U.pending['busy'+date])return;
@@ -1311,9 +1363,9 @@ function readNC(){
 function newClassSheet(){
   const N=U.nc,adm=isAdmin(),team=adm?needTeam():null;N.date=N.slots[0].date;N.start=N.slots[0].start;N.hours=N.slots[0].hours;const end=hmAdd(N.start,Math.round(N.hours*60));
   const chip=(act,v,on,label,extra='')=>`<button type="button" class="chip ${extra}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${on}">${label??esc(v)}</button>`;
-  const busyOf=name=>{const items=(U.ncBusy||{})[N.date];if(!items)return null;
-    const c=items.find(c=>c.teacher===name&&(c.wholeDay||(toMin(c.start)<toMin(end)&&toMin(c.end)>toMin(N.start))));return c?(c.wholeDay?'día bloqueado':`${c.start}–${c.end}`):''};
-  const tl=adm&&team?team.filter(p=>p.role!==ADMIN||(p.disciplines||[]).length).sort((a,b)=>{const m=p=>(p.disciplines||[]).includes(DISC_PROF[N.discipline])?0:p.role===OCC?2:1;return m(a)-m(b)||a.name.localeCompare(b.name)}):[];
+  const tl=adm&&team?team.filter(p=>p.role!==ADMIN||(p.disciplines||[]).length):[];
+  const discRank=p=>(p.disciplines||[]).includes(DISC_PROF[N.discipline])?0:p.role===OCC?2:1;
+  const busyItems=adm?busyFor(N.slots):null;
   return sheet(adm?'Nueva clase':'Crear clase',`<div class="form">
     <div class="step"><h3><b>1</b>Cliente</h3>
       <label class="field"><span>Nombre</span><input class="inp" id="nc-name" value="${esc(N.name)}" autocomplete="off"></label>
@@ -1327,9 +1379,8 @@ function newClassSheet(){
     <div class="step"><h3><b>3</b>Cuándo</h3>
       <p class="small muted">Cada día puede empezar a una hora distinta y durar distinto.</p>
       ${slotEditor('nc',N.slots)}</div>
-    ${adm?`<div class="step"><h3><b>4</b>Profesor</h3><div class="chips">${tl.map(p=>{const b=busyOf(p.name);
-        return `<button type="button" class="chip tall ${b?'busy':''}" data-act="ncTeacher" data-v="${esc(p.name)}" aria-pressed="${N.teacher===p.name}">${esc(p.name)}${b?`<small>ocupado ${esc(b)}</small>`:p.role===OCC?'<small>compartido</small>':''}</button>`}).join('')||'<span class="small muted">Cargando…</span>'}</div>
-      <p class="small muted">«Ocupado» se calcula para el primer día. Si hay un choque en otro día, te avisa al crear.</p></div>`:''}
+    ${adm?`<div class="step"><h3><b>4</b>Profesor</h3>${fitLegend}<div class="chips">${team?fitChips('ncTeacher',N.teacher,tl,N.slots,busyItems,[],discRank):'<span class="small muted">Cargando…</span>'}</div>
+      <p class="small muted">Se mira cada día y cada hora que has puesto arriba. Amarillo: cambia la hora para que encaje, o elige otro profe. Naranja: ese profe no puede.</p></div>`:''}
     <div class="step"><h3><b>${adm?5:4}</b>Punto de encuentro</h3><div class="chips">${MEETS.map(x=>chip('ncMeet',x,N.meeting===x,null,'sm')).join('')}</div></div>
     ${adm?`<div class="field"><span>Estado de la reserva</span><div class="chips">${['Confirmada','Faltan datos'].map(x=>chip('ncStatus',x,N.status===x,null,'sm')).join('')}</div></div>`:''}
     ${adm?`<div class="step"><h3>Dinero (opcional)</h3><div class="fields2"><label class="field"><span>Precio total €</span><input class="inp" id="nc-price" type="text" inputmode="decimal" value="${esc(N.price)}" placeholder="180" autocomplete="off"></label>
@@ -1427,8 +1478,9 @@ function cxlDecideSheet(){
   let top='';
   if(Z.a==='reassign'){
     const team=needTeam();
-    top=team?`<div class="step"><h3><b>1</b>¿Quién la da?</h3><div class="chips">${team.filter(p=>p.role!==OCC&&p.name!==r.teacher&&(p.role!==ADMIN||(p.disciplines||[]).length)).map(p=>`<button type="button" class="chip" data-act="czTeacher" data-v="${esc(p.name)}" aria-pressed="${Z.teacher===p.name}">${esc(p.name)}</button>`).join('')}</div>
-      <p class="small muted">Si ese profe ya tiene algo a esa hora, la app te lo dice y no cambia nada.</p></div>`:'<p class="loading">Cargando el equipo…</p>';
+    const slots=r.dates.map(x=>{const [d,t]=x.split(' '),[a,b]=String(t||'').split('-');return {date:d,start:a,hours:(toMin(b)-toMin(a))/60}}).filter(x=>/^\d\d:\d\d$/.test(x.start||'')&&x.hours>0);
+    top=team?`<div class="step"><h3><b>1</b>¿Quién la da?</h3>${fitLegend}<div class="chips">${fitChips('czTeacher',Z.teacher,team.filter(p=>p.role!==OCC&&p.name!==r.teacher&&(p.role!==ADMIN||(p.disciplines||[]).length)),slots,busyFor(slots))}</div>
+      <p class="small muted">Si eliges a alguien en amarillo o naranja, la app no cambia nada y te dice con qué choca.</p></div>`:'<p class="loading">Cargando el equipo…</p>';
   }
   if(Z.a==='cancel') top=`<div class="banner bad"><span class="small">La clase se quita de la agenda y de los recordatorios. Si la reserva se queda sin clases, pasa a <b>Cancelada</b>. Al cliente no le llega nada automático: después te dejo el mensaje listo.</span></div>`;
   if(Z.a==='reject') top=`<p class="small muted">${esc(fn1(r.teacher))} recibe un aviso de que la clase sigue siendo suya.</p>`;
