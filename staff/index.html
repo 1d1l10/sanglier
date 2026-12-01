@@ -1084,6 +1084,8 @@ function loginView(){
 /* iOS shell: translucent navigation bar (title shows once the large title scrolls away) + bottom tab bar */
 const VIEW_TITLE={panel:'Panel',equipo:'Equipo',hoy:'Mis clases',mes:'Mes',libre:'Disponible',avisos:'Avisos',perfiles:'Perfiles',mas:'Más'};
 const MORE_VIEWS=['perfiles','hoy','libre','mas'];
+/* Avisos tab hidden until its Airtable table is ready: set to true to show it again */
+const SHOW_AVISOS=false;
 function viewTitle(){
   if(isShared()) return 'Hoy';
   if(!isAdmin()) return {hoy:'Mis clases',mes:'Mi mes',libre:'Disponible'}[U.view]||'Mis clases';
@@ -1101,7 +1103,7 @@ function header(){
 }
 function bottomNav(){
   const nCx=(U.cxl||[]).filter(r=>r.state==='Pendiente').length;
-  const items=isAdmin()?[['panel','Panel',ICON.panel,nCx],['equipo','Equipo',ICON.equipo],['mes','Mes',ICON.mes],['avisos','Avisos',ICON.avisos],['mas','Más',ICON.mas]]
+  const items=isAdmin()?[['panel','Panel',ICON.panel,nCx],['equipo','Equipo',ICON.equipo],['mes','Mes',ICON.mes],...(SHOW_AVISOS?[['avisos','Avisos',ICON.avisos]]:[]),['mas','Más',ICON.mas]]
     :[['hoy','Hoy',ICON.hoy],['mes','Mi mes',ICON.mes],...(isShared()?[]:[['libre','Disponible',ICON.libre]])];
   const cur=isAdmin()&&MORE_VIEWS.includes(U.view)?'mas':U.view;
   return `<nav class="tabbar" aria-label="Secciones"><div class="tabbar-in" style="grid-template-columns:repeat(${items.length},1fr)">${items.map(([k,l,ic,badge])=>`<button data-act="tab" data-tab="${k}" ${cur===k?'aria-current="page"':''}><span class="ti">${ic}${badge?`<b class="badge">${badge}</b>`:''}</span><span class="tl">${l}</span></button>`).join('')}</div></nav>`;
@@ -1801,7 +1803,7 @@ function render(){
   else{
     const map={hoy:hoyView,equipo:equipoView,mes:mesView,libre:libreView,panel:panelView,perfiles:perfilesView,avisos:avisosView,mas:masView};
     if(!isAdmin()&&!['hoy','mes','libre'].includes(U.view))U.view='hoy';
-    if(isAdmin()&&!map[U.view])U.view='panel';
+    if(isAdmin()&&(!map[U.view]||(U.view==='avisos'&&!SHOW_AVISOS)))U.view='panel';
     if(isAdmin()&&!U.me.teaches&&['hoy','libre'].includes(U.view))U.view='panel';
     if(isAdmin())needCxl();   /* keeps the badge on the Panel tab right */
     const v=isShared()?sharedView():map[U.view]();
