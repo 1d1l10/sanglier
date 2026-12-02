@@ -9,6 +9,8 @@
    Still glove-friendly: every main target is at least 50px, the big actions 56px. Piste colours keep their level meaning. */
 :root{
   --tint:#27396D; --tint-bg:rgba(39,57,109,.10); --on-tint:#FFFFFF;
+  --primary:#27396D; --on-primary:#FFFFFF; --tab-on:#27396D;
+  --menu:rgba(242,242,247,.86); --menu-sep:rgba(60,60,67,.22); --menu-gap:rgba(60,60,67,.12); --blur-back:rgba(255,255,255,.18);
   --navy:var(--tint); --navy-2:#1D2C57; --on-navy:#FFFFFF; --on-navy-dim:#B9C4E0;
   --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#FFFFFF; --sunk:#F2F2F7; --fill:rgba(118,118,128,.12); --fill-2:rgba(118,118,128,.2);
   --ink:#000000; --muted:#6E6E73; --muted-2:#AEAEB2; --line:rgba(60,60,67,.18); --sep:rgba(60,60,67,.29);
@@ -25,16 +27,19 @@
   --f-display:var(--f); --f-body:var(--f);
   --ease:cubic-bezier(.32,.72,0,1);
 }
+/* Dark mode = the school's night navy (ethsanglierskischool.com uses #0F1730) with its red as the accent */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --tint:#7E9BF0; --tint-bg:rgba(126,155,240,.18); --on-tint:#0B1430; --navy-2:#16224A;
-  --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --sunk:#2C2C2E; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.32);
-  --ink:#FFFFFF; --muted:#98989F; --muted-2:#636366; --line:rgba(84,84,88,.5); --sep:rgba(84,84,88,.65);
-  --bar:rgba(22,22,24,.82); --bar-line:rgba(255,255,255,.15);
-  --accent:#FF453A; --ok:#30D158; --ok-bg:rgba(48,209,88,.16); --warn:#FF9F0A; --warn-bg:rgba(255,159,10,.16); --bad:#FF453A; --bad-bg:rgba(255,69,58,.16);
-  --red:#FF453A; --green:#30D158;
-  --lv-verde:#32B350; --lv-azul:#2C86F5; --lv-roja:#FF453A; --lv-negra:#000000;
+  --tint:#9DB4F5; --tint-bg:rgba(157,180,245,.16); --on-tint:#0F1730; --navy-2:#16224A;
+  --primary:#D42A36; --on-primary:#FFFFFF; --tab-on:#FF5A63;
+  --bg:#0F1730; --surface:#1A2549; --surface-2:#233059; --sunk:#233059; --fill:rgba(143,164,222,.16); --fill-2:rgba(143,164,222,.26);
+  --ink:#FFFFFF; --muted:#A7B3D3; --muted-2:#66739A; --line:rgba(143,164,222,.24); --sep:rgba(143,164,222,.22);
+  --bar:rgba(15,23,48,.84); --bar-line:rgba(157,180,245,.16);
+  --menu:rgba(33,46,86,.9); --menu-sep:rgba(143,164,222,.24); --menu-gap:rgba(6,10,24,.45); --blur-back:rgba(6,11,26,.3);
+  --accent:#FF5A63; --ok:#3DD57A; --ok-bg:rgba(61,213,122,.16); --warn:#FFB340; --warn-bg:rgba(255,179,64,.16); --bad:#FF6B73; --bad-bg:rgba(255,90,99,.18);
+  --red:#E5363F; --green:#2FBF6A;
+  --lv-verde:#32B350; --lv-azul:#4C8DF6; --lv-roja:#FF4D55; --lv-negra:#C9D1E6;
   --gold:#D9AA3A; --silver:#A9B5BF; --bronze:#C98552; color-scheme:dark;
-  --fit-yes:#30D158; --fit-yes-bg:rgba(48,209,88,.16); --fit-part:#FFD60A; --fit-part-bg:rgba(255,214,10,.16); --fit-no:#FF9F0A; --fit-no-bg:rgba(255,159,10,.16)}}
+  --fit-yes:#3DD57A; --fit-yes-bg:rgba(61,213,122,.16); --fit-part:#FFD60A; --fit-part-bg:rgba(255,214,10,.16); --fit-no:#FFB340; --fit-no-bg:rgba(255,159,10,.16)}}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box}
@@ -81,13 +86,13 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .tabbar .ti{position:relative;display:block;width:28px;height:28px}
 .tabbar .ti svg{width:28px;height:28px;display:block}
 .tabbar .tl{font-size:11px;font-weight:500;letter-spacing:.01em;line-height:1}
-.tabbar button[aria-current="page"]{color:var(--tint)}
+.tabbar button[aria-current="page"]{color:var(--tab-on)}
 .tabbar .badge{position:absolute;top:-4px;left:18px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:600;line-height:18px;text-align:center}
 
 /* ---------- buttons ---------- */
 .btn{min-height:var(--tap);padding:0 18px;border-radius:var(--r);border:0;background:var(--tint-bg);color:var(--tint);font-weight:600;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.15;transition:opacity .15s,transform .15s}
 .btn:active{opacity:.6}
-.btn.primary,.btn.navy{background:var(--tint);color:var(--on-tint)}
+.btn.primary,.btn.navy{background:var(--primary);color:var(--on-primary)}
 .btn.ok{background:var(--green);color:#fff}
 .btn.huge{min-height:var(--tap-lg);font-size:17px;width:100%;border-radius:14px}
 .btn.ghost{background:transparent}
@@ -158,7 +163,7 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:10px;padding:2px;gap:2px}
 .seg button{border:0;background:none;min-height:36px;border-radius:8px;font-size:15px;font-weight:500;padding:0 6px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button[aria-pressed="true"]{background:var(--surface);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
-@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{background:#636366}}
+@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{background:var(--surface-2)}}
 
 /* ---------- level = trail sign square ---------- */
 .lv{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;color:var(--ink)}
@@ -242,7 +247,7 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--fill);font-weight:500;font-size:16px;color:var(--ink)}
 .chip:active{opacity:.6}
-.chip[aria-pressed="true"]{background:var(--tint);color:var(--on-tint)}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
 .chip.sm{min-height:38px;padding:0 13px;font-size:15px}
 .chip small{display:block;font-size:12px;font-weight:500;line-height:1.2;opacity:.9}
 .chip.busy{opacity:.55}
@@ -251,7 +256,7 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .chip.fit-yes{background:var(--fit-yes-bg);color:var(--fit-yes)}
 .chip.fit-part{background:var(--fit-part-bg);color:var(--fit-part)}
 .chip.fit-no{background:var(--fit-no-bg);color:var(--fit-no)}
-.chip.fit[aria-pressed="true"]{background:var(--tint);color:var(--on-tint);box-shadow:inset 5px 0 0 var(--fit-c)}
+.chip.fit[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);box-shadow:inset 5px 0 0 var(--fit-c)}
 .chip.fit-yes{--fit-c:var(--green)}.chip.fit-part{--fit-c:#FFCC00}.chip.fit-no{--fit-c:#FF9500}
 .fit-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:500;color:var(--muted)}
 .fit-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -429,12 +434,58 @@ audio{width:100%;max-width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--ink) 82%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:50;max-width:calc(100% - 40px);text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.18)}
 html:not(.in-app) .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up .25s var(--ease)}@keyframes up{from{transform:translate(-50%,12px);opacity:0}}}
+
+/* ---------- iOS touch: long-press menu, swipe actions, sheet drag (Klaros v8.1) ---------- */
+.swr{position:relative;border-radius:var(--r-lg);overflow:hidden;min-width:0}
+.swr>.sw{position:absolute;inset:0;display:flex;align-items:center;color:#fff;font-weight:600;font-size:15px;visibility:hidden}
+.swr>.sw-l{background:var(--green);justify-content:flex-start;padding-left:22px}
+.swr>.sw-r{background:var(--red);justify-content:flex-end;padding-right:22px}
+.sw-in{display:grid;justify-items:center;gap:4px;min-width:72px}
+.sw svg{width:26px;height:26px;transition:transform .2s cubic-bezier(.2,1.3,.4,1)}
+.sw.armed svg{transform:scale(1.25)}
+.cls[data-id]{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .35s var(--ease)}
+.cls.pressing{transform:scale(.97);transition:transform .45s ease}
+.cls.dragging{transition:none}
+.more{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:50%;background:var(--fill);color:var(--tint);display:grid;place-items:center;padding:0;position:relative}
+.more::after{content:"";position:absolute;inset:-4px}
+.more svg{width:22px;height:22px}
+.more:active{background:var(--fill-2)}
+#cm{position:fixed;inset:0;z-index:60}
+#cm .back{position:absolute;inset:0;background:var(--blur-back);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);opacity:0;transition:opacity .3s ease}
+#cm.open .back{opacity:1}
+#cm .pv{position:fixed;margin:0;transform-origin:0 0;transition:transform .42s cubic-bezier(.2,1.25,.35,1),box-shadow .35s;pointer-events:none}
+#cm.open .pv{box-shadow:0 18px 50px rgba(0,0,0,.25)}
+#cm .menu{position:fixed;width:254px;border-radius:14px;background:var(--menu);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);overflow:hidden;transform:scale(.35);opacity:0;transition:transform .42s cubic-bezier(.2,1.25,.35,1),opacity .2s;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#cm.open .menu{transform:none;opacity:1}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;background:none;font-size:17px;text-align:left;position:relative;color:var(--ink)}
+.mi+.mi::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--menu-sep)}
+.mi svg{width:21px;height:21px;flex:none}
+.mi.red{color:var(--red)}
+.mi.hl,.mi:active{background:var(--fill-2)}
+.mgap{height:8px;background:var(--menu-gap)}
+.mgap+.mi::before{display:none}
+.sheet-h{touch-action:none}
+.sheet.drag{animation:none!important;transition:none}
+.sheet.out{transition:transform .28s var(--ease);transform:translateY(105%)!important}
+.scrim.out{background:rgba(0,0,0,0);transition:background .28s}
+.scrim.still,.scrim.still .sheet{animation:none!important}
+.datebar{touch-action:pan-y}
+.tabbar button.bounce .ti svg{animation:tbounce .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes tbounce{40%{transform:scale(.8)}}
+.slide-l{animation:slideL .3s var(--ease)} .slide-r{animation:slideR .3s var(--ease)}
+@keyframes slideL{from{transform:translateX(28px);opacity:0}} @keyframes slideR{from{transform:translateX(-28px);opacity:0}}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:14;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.18);display:grid;place-items:center;color:var(--muted);opacity:0;pointer-events:none}
+.ptr svg{width:20px;height:20px}
+.ptr.spin svg{animation:spin .8s linear infinite}
+#hp{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.cls[data-id],.cls.pressing,#cm .pv,#cm .menu,#cm .back,.sheet.out{transition:none!important}.cls.pressing{transform:none}.slide-l,.slide-r,.tabbar button.bounce .ti svg{animation:none}}
 </style></head><body>
 
 <div id="app"><p style="font:600 17px/1.4 -apple-system,system-ui,sans-serif;color:#27396D;text-align:center;padding:48px 24px">Cargando la app del equipo…<br><small style="font-weight:400;color:#556">Si esta pantalla no cambia en unos segundos, avisa a Klaros.</small></p></div>
 <noscript><p style="font:600 18px/1.4 system-ui,sans-serif;text-align:center;padding:48px 24px">Esta app necesita JavaScript activado.</p></noscript>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
+<label id="hp" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 
 <script>
 window.addEventListener('error',e=>{const a=document.getElementById('app');if(a&&/Cargando la app/.test(a.textContent))a.innerHTML='<p style="font:600 16px/1.5 system-ui,sans-serif;color:#B3202D;padding:32px 24px">No se ha podido abrir la app.<br><small style="font-weight:400;color:#556">Error: '+String(e.message||'desconocido').replace(/[<>&]/g,'')+'<br>Haz una captura y envíasela a Klaros.</small></p>'});
@@ -691,7 +742,7 @@ ${m.ask ? `<tr><td style="padding:14px 18px 0;font-size:16px;font-weight:bold;li
     wa: [name || "👋", `${day} ${x.start}`, place || C.tbc, (x.kind === "c7" ? helpLink || mapUrl : mapUrl || helpLink) || "https://ethsanglierskischool.com"] };
 }
 
-return {buildMessage,KINDS,LANGS,langOf};
+return {buildMessage,KINDS,LANGS,langOf,mapSearch};
 })();
 const WA_TEMPLATE=(name,day,list)=>`Hola ${name}, estas son tus clases de ${day}: ${list}. Detalle en la app: https://sanglier.netlify.app/staff`;
 
@@ -1141,8 +1192,8 @@ function classCard(c,{own=true,showTeacher=false}={}){
       <div class="cls-time">${c.wholeDay?'Día':esc(c.start)}<span>${c.wholeDay?'entero':esc(c.end)}</span></div>
       <div class="cls-body"><strong>No disponible</strong><div class="meta"><span>${esc(c.reason||'Bloqueo')}</span>${showTeacher?`<span>${esc(c.teacher)}</span>`:''}</div></div></div>
       ${own&&!isShared()?`<button class="btn sm" data-act="unblock" data-id="${c.id}">Quitar bloqueo</button>`:''}</article>`;
-  const b=c.booking||{}, pend=!c.done&&isPast(c);
-  return `<article class="cls ${c.done?'done':pend?'pend':''}">
+  const b=c.booking||{}, pend=!c.done&&isPast(c), canClose=own&&!c.done, canDel=canDelete(c,own), menu=cardMenu(c,own).length>0;
+  return `<div class="swr">${canClose?`<div class="sw sw-l" aria-hidden="true"><span class="sw-in">${IC2.check}Terminar</span></div>`:''}${canDel?`<div class="sw sw-r" aria-hidden="true"><span class="sw-in">${IC2.trash}Eliminar</span></div>`:''}<article class="cls ${c.done?'done':pend?'pend':''}" data-id="${esc(c.id)}" data-own="${own?1:''}">
     <div class="cls-top">
       <div class="cls-time">${esc(c.start)}<span>${esc(c.end)}</span></div>
       <div class="cls-body">
@@ -1150,6 +1201,7 @@ function classCard(c,{own=true,showTeacher=false}={}){
         <div class="meta">${b.discipline?`<span>${esc(b.discipline)}</span>`:''}${lv(c.done?c.level:b.levelIn)}${b.pax?`<span>${b.pax} pax</span>`:''}${b.language?`<span>${esc(b.language)}</span>`:''}</div>
         <div class="meta">${showTeacher?`<span>${esc(c.teacher)}</span>`:''}${b.ref?`<span>${esc(b.ref)}</span>`:''}<span>${hrs(c.hours)}</span>${b.gear?`<span>Material: ${esc(b.gear)}</span>`:''}</div>
       </div>
+      ${menu?`<button class="more" data-act="cardMenu" data-id="${esc(c.id)}" data-own="${own?1:''}" aria-label="Opciones de la clase" aria-haspopup="menu">${ICON.mas}</button>`:''}
     </div>
     ${b.meeting||!c.done?`<p class="meet ${b.meeting&&b.meeting!=='Por confirmar'?'':'warn'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span class="meet-t"><small>Punto de encuentro</small><b>${esc(b.meeting||'Sin indicar')}</b></span></p>`:''}
     ${!isShared()&&b.pending>0?`<p class="money"><span><small>${c.done?'Aún pendiente':'Pendiente de cobrar'}</small><b>${eur(b.pending)}</b></span><span class="small">${c.done?'':'Cóbralo al terminar si te pagan en efectivo'}</span></p>`:''}
@@ -1158,7 +1210,7 @@ function classCard(c,{own=true,showTeacher=false}={}){
     ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button></div>`
       :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button>${pend||isShared()?'':cxlBox(c)}`)
       :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}</div>`}
-  </article>`;
+  </article></div>`;
 }
 
 function sharedView(){
@@ -1797,6 +1849,7 @@ function modalView(){
 }
 
 /* ================= RENDER ================= */
+let LAST_MODAL='';
 function render(){
   const sh=document.querySelector('.sheet'),st=sh?sh.scrollTop:0;
   let body='';
@@ -1815,6 +1868,7 @@ function render(){
   $('app').innerHTML=body;
   $('modal-root').innerHTML=modalView();
   const ns=document.querySelector('.sheet');if(ns&&sh)ns.scrollTop=st;
+  const mk=U.modal?U.modal.type+'|'+(U.modal.id||''):'';if(ns&&mk===LAST_MODAL)ns.parentNode.classList.add('still');LAST_MODAL=mk;
   navScroll();
 }
 /* iOS: the small title in the bar appears when the large title scrolls under it */
@@ -2014,6 +2068,198 @@ Object.assign(ACT,{
   pushTest:async()=>{PUSH.busy=true;render();try{await api('push/test',{method:'POST',body:{}});PUSH.msg='Prueba enviada: debería llegar en unos segundos.'}catch(e){PUSH.msg=e.message}PUSH.busy=false;render()},
 });
 {const out=ACT.logout;ACT.logout=async(...a)=>{await pushOff(true);out(...a)}}   /* a shared phone stops getting the previous person's notices */
+/* ================= iOS TOUCH (v8.1) =================
+   Long-press (or ⋯) on a class opens an iOS context menu; swipe right = Terminar, swipe left = Eliminar;
+   sheets close by dragging them down; tab bar re-tap scrolls to top; swipe the date bar to change day;
+   pull down at the top to refresh. Haptics through the iOS 18 <input switch> trick (and vibrate() on Android). */
+const IC2={
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.4 2.8 2.8 5.6-6"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7z"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13M10 10.5v6M14 10.5v6"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>'
+};
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
+function haptic(strong){
+  try{if(navigator.vibrate)navigator.vibrate(strong?18:8)}catch(e){}
+  try{const l=$('hp');if(l)l.click()}catch(e){}   /* iOS 18+: toggling a switch through its label plays the system tick */
+}
+/* same rule as the Eliminar button on the card */
+function canDelete(c,own){return !!own&&!c.block&&!c.done&&!isPast(c)&&!isShared()&&!cxlFor(c.id)}
+function cardMenu(c,own){
+  if(!c||c.block) return [];
+  const b=c.booking||{}, it=[], rq=own&&!isShared()?cxlFor(c.id):null;
+  if(own&&!c.done) it.push(['close','Terminar clase',IC2.check]);
+  if(own&&c.done) it.push(['resend','Enviar resumen',IC2.send]);
+  if(!isShared()&&b.wa) it.push(['wa','Escribir a la familia',IC2.chat]);
+  if(CMSG.mapSearch(b.meeting)) it.push(['maps','Cómo llegar',IC2.map]);
+  if(b.ref) it.push(['copy','Copiar referencia',IC2.copy]);
+  if(canDelete(c,own)) it.push('gap',['del','Eliminar',IC2.trash,'red']);
+  else if(rq) it.push('gap',['undo','Deshacer eliminación',IC2.undo]);
+  return it;
+}
+function openOut(url){if(!url)return;const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function cardAct(a,id){
+  const c=findItem(id);if(!c)return;const b=c.booking||{};
+  if(a==='close') ACT.close({id});
+  else if(a==='resend') ACT.resend({id});
+  else if(a==='del') ACT.cxlOpen({id});
+  else if(a==='undo'){const rq=cxlFor(id);if(rq)ACT.cxlWithdraw({id:rq.id})}
+  else if(a==='wa') openOut(waTo(b.wa,`Hola ${fn1(b.client)}, soy ${fn1(U.me.name)}, de Eth Sànglier. `));
+  else if(a==='maps') openOut(CMSG.mapSearch(b.meeting));
+  else if(a==='copy'){const t=String(b.ref||'');try{navigator.clipboard.writeText(t).then(()=>toast('Referencia copiada: '+t),()=>toast(t))}catch(e){toast(t)}}
+}
+
+/* ---------- context menu ---------- */
+function openCardMenu(id,art,fromTap){
+  if(document.getElementById('cm')||!art) return;
+  const own=!!art.dataset.own, c=findItem(id), items=cardMenu(c,own);
+  if(!items.length) return;
+  closeSwiped();
+  const r=art.getBoundingClientRect();
+  const cm=document.createElement('div');cm.id='cm';cm.setAttribute('role','dialog');cm.setAttribute('aria-label','Opciones de la clase');
+  cm.innerHTML=`<div class="back"></div><div class="menu" role="menu">${items.map(x=>x==='gap'?'<div class="mgap"></div>':`<button class="mi ${x[3]||''}" role="menuitem" data-mi="${x[0]}">${x[1]}${x[2]}</button>`).join('')}</div>`;
+  document.body.appendChild(cm);
+  const m=cm.querySelector('.menu'),mh=m.offsetHeight,mw=m.offsetWidth,vh=innerHeight,vw=document.documentElement.clientWidth,M=12;
+  const safeT=parseFloat(getComputedStyle(document.querySelector('.nav')||document.body).paddingTop)||0;
+  const pv=art.cloneNode(true);pv.classList.add('pv');pv.classList.remove('pressing','dragging');pv.removeAttribute('data-id');
+  pv.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;transform:none`;
+  pv.querySelectorAll('button,a').forEach(x=>{x.tabIndex=-1;x.removeAttribute('data-act')});
+  cm.insertBefore(pv,m);art.style.visibility='hidden';
+  const s=Math.max(.35,Math.min(1.02,(vh-safeT-mh-3*M)/r.height)), h=r.height*s;
+  let top=r.top; if(top+h+M+mh>vh-M) top=vh-2*M-mh-h; if(top<safeT+M) top=safeT+M;
+  const left=r.left+r.width*(1-s)/2;
+  m.style.top=(top+h+10)+'px'; m.style.left=Math.min(Math.max(M,left),vw-M-mw)+'px'; m.style.transformOrigin='24px 0';
+  requestAnimationFrame(()=>{pv.style.transform=`translate(${left-r.left}px,${top-r.top}px) scale(${s})`;cm.classList.add('open')});
+  /* after a long-press the finger is still down: sliding onto an item and lifting picks it, like iOS */
+  let ready=!!fromTap,sx=null,sy=0,moved=false;
+  const over=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('#cm .mi')};
+  const pm=e=>{if(ready&&e.pointerType!=='touch'&&e.buttons===0)return;if(sx===null){sx=e.clientX;sy=e.clientY}
+    if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)moved=true;if(!moved)return;
+    const mi=over(e);cm.querySelectorAll('.mi').forEach(x=>{const on=x===mi;if(on&&!x.classList.contains('hl'))haptic();x.classList.toggle('hl',on)})};
+  const pu=e=>{if(ready){return}const mi=moved&&over(e);if(mi){pick(mi.dataset.mi)}else setTimeout(()=>ready=true,60)};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
+  const close=()=>{document.removeEventListener('pointermove',pm);document.removeEventListener('pointerup',pu);document.removeEventListener('keydown',kd,true);
+    cm.classList.remove('open');pv.style.transform='none';
+    setTimeout(()=>{cm.remove();art.style.visibility=''},REDUCE.matches?0:300)};
+  const pick=a=>{haptic();close();cardAct(a,id)};   /* act right away so WhatsApp/Maps still count as a tap */
+  document.addEventListener('pointermove',pm);document.addEventListener('pointerup',pu);document.addEventListener('keydown',kd,true);
+  cm.querySelector('.back').addEventListener('click',()=>{if(ready)close()});
+  m.addEventListener('click',e=>{const b=e.target.closest('.mi');if(!b||!ready)return;e.stopPropagation();pick(b.dataset.mi)});
+  if(fromTap&&!matchMedia('(pointer:coarse)').matches){const f=m.querySelector('.mi');if(f)f.focus({preventScroll:true})}
+}
+ACT.cardMenu=(d,el)=>{haptic();openCardMenu(d.id,el.closest('.cls'),true)};
+
+/* ---------- long-press + swipe on class cards ---------- */
+let G=null;
+function settle(art,x){art._open=x;art.style.transform=x?`translateX(${x}px)`:'';const row=art.parentNode;
+  row.querySelectorAll('.sw').forEach(s=>{s.style.visibility=(x>0&&s.classList.contains('sw-l'))||(x<0&&s.classList.contains('sw-r'))?'visible':s.style.visibility;s.classList.remove('armed')});
+  if(!x)setTimeout(()=>{if(!art._open)row.querySelectorAll('.sw').forEach(s=>s.style.visibility='')},360)}
+function closeSwiped(except){document.querySelectorAll('.cls[data-id]').forEach(a=>{if(a._open&&a!==except)settle(a,0)})}
+function clearG(){if(!G)return;clearTimeout(G.pt);clearTimeout(G.lp);G.art.classList.remove('pressing')}
+document.addEventListener('pointerdown',e=>{
+  if(e.button>0) return;
+  const art=e.target.closest('#app .cls[data-id]');
+  if(!art){if(!e.target.closest('.sw'))closeSwiped();return}
+  if(e.target.closest('button,a,input,textarea,select,label')) return;
+  closeSwiped(art);
+  const row=art.parentNode;
+  G={art,row,id:art.dataset.id,x:e.clientX,y:e.clientY,mode:null,dx:0,pid:e.pointerId,base:art._open||0,
+     l:!!row.querySelector('.sw-l'),r:!!row.querySelector('.sw-r')};
+  G.pt=setTimeout(()=>{if(G&&!G.mode)art.classList.add('pressing')},110);
+  G.lp=setTimeout(()=>{if(G&&!G.mode&&G.art===art){G.mode='lp';art.classList.remove('pressing');haptic(true);openCardMenu(G.id,art,false)}},480);
+});
+document.addEventListener('pointermove',e=>{
+  if(!G||e.pointerId!==G.pid||G.mode==='lp') return;
+  const dx=e.clientX-G.x,dy=e.clientY-G.y;
+  if(!G.mode){
+    if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2&&(G.l||G.r||G.base)){G.mode='swipe';clearG();G.art.classList.add('dragging');try{G.art.setPointerCapture(e.pointerId)}catch(_){}}
+    else if(Math.hypot(dx,dy)>10){G.mode='scroll';clearG()}
+  }
+  if(G.mode!=='swipe') return;
+  const w=G.row.clientWidth;let x=G.base+dx;
+  if((x>0&&!G.l)||(x<0&&!G.r)) x*=.12;
+  const lim=w*.9;if(Math.abs(x)>lim)x=Math.sign(x)*(lim+(Math.abs(x)-lim)*.2);
+  G.dx=x;G.art.style.transform=`translateX(${x}px)`;
+  const side=G.row.querySelector(x>0?'.sw-l':'.sw-r'),other=G.row.querySelector(x>0?'.sw-r':'.sw-l');
+  if(other)other.style.visibility='hidden';
+  if(side){side.style.visibility='visible';const armed=Math.abs(x)>w*.55;if(armed!==side.classList.contains('armed')){side.classList.toggle('armed',armed);haptic()}}
+},{passive:true});
+function endG(e){
+  if(!G||(e&&e.pointerId!==G.pid)) return;
+  const g=G;clearG();G=null;
+  if(g.mode!=='swipe') return;
+  g.art.classList.remove('dragging');g.art._swiped=performance.now();   /* the click that follows a drag must not close the row again */
+  const w=g.row.clientWidth,x=g.dx;
+  if(x>w*.55&&g.l){settle(g.art,0);haptic(true);ACT.close({id:g.id})}
+  else if(x<-w*.55&&g.r){settle(g.art,0);haptic(true);ACT.cxlOpen({id:g.id})}
+  else if(x>70&&g.l) settle(g.art,104);
+  else if(x<-70&&g.r) settle(g.art,-104);
+  else settle(g.art,0);
+}
+document.addEventListener('pointerup',endG);document.addEventListener('pointercancel',endG);
+/* a tap on the revealed green/red area does the action; a tap on an opened card just closes it */
+document.addEventListener('click',e=>{
+  const s=e.target.closest('#app .swr>.sw');
+  if(s){const art=s.parentNode.querySelector('.cls');if(!art||!art._open)return;const id=art.dataset.id;settle(art,0);haptic();s.classList.contains('sw-l')?ACT.close({id}):ACT.cxlOpen({id});return}
+  const art=e.target.closest('#app .cls[data-id]');if(!art)return;
+  if(performance.now()-(art._swiped||0)<400){e.stopPropagation();e.preventDefault();return}
+  if(art._open&&!e.target.closest('button,a')){e.stopPropagation();settle(art,0)}
+},true);
+document.addEventListener('contextmenu',e=>{const art=e.target.closest('#app .cls[data-id]');if(!art)return;e.preventDefault();if(G&&G.mode==='lp')return;clearG();G=null;openCardMenu(art.dataset.id,art,false)});
+
+/* ---------- sheets: drag the header down (or pull the content down from its top) to close ---------- */
+const KEEP=['close','newClass','moreDays'];   /* forms: pulling the content never closes them, only the header */
+function dismissSheet(sh){const sc=sh.parentNode;sh.classList.remove('drag');sh.style.transform='';sh.classList.add('out');sc.classList.add('out');haptic();
+  setTimeout(()=>{if(U.modal)ACT.closeSheet()},REDUCE.matches?0:260)}
+let SD=null;
+function sdStart(sh,y){SD={sh,y,t:performance.now(),dy:0}}
+function sdMove(y){const sh=SD.sh;SD.dy=y-SD.y;sh.classList.add('drag');sh.style.transform=`translateY(${SD.dy>0?SD.dy:-Math.sqrt(-SD.dy)*2}px)`}
+function sdEnd(){if(!SD)return;const {sh,dy,t}=SD;SD=null;const v=dy/Math.max(1,performance.now()-t);
+  if(dy>Math.min(160,sh.offsetHeight*.25)||(dy>30&&v>.5)) dismissSheet(sh); else{sh.classList.remove('drag');sh.style.transition='transform .3s var(--ease)';sh.style.transform='';setTimeout(()=>sh.style.transition='',320)}}
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('#modal-root .sheet-h');if(!h||e.target.closest('button,a,input'))return;
+  if(matchMedia('(min-width:720px)').matches)return;sdStart(h.closest('.sheet'),e.clientY);SD.pid=e.pointerId;try{h.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(SD&&SD.pid===e.pointerId)sdMove(e.clientY)});
+document.addEventListener('pointerup',e=>{if(SD&&SD.pid===e.pointerId)sdEnd()});
+document.addEventListener('pointercancel',e=>{if(SD&&SD.pid===e.pointerId)sdEnd()});
+let TS=null;
+document.addEventListener('touchstart',e=>{const sh=e.target.closest('#modal-root .sheet');TS=null;
+  if(!sh||SD||e.touches.length>1||KEEP.includes(U.modal?.type)||e.target.closest('.sheet-h,textarea,input,select')||matchMedia('(min-width:720px)').matches)return;
+  if(sh.scrollTop<=0)TS={sh,y:e.touches[0].clientY}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!TS)return;const y=e.touches[0].clientY;
+  if(!SD){if(y-TS.y>8&&TS.sh.scrollTop<=0){sdStart(TS.sh,TS.y)}else if(y<TS.y){TS=null;return}else return}
+  e.preventDefault();sdMove(y)},{passive:false});
+document.addEventListener('touchend',()=>{if(TS&&SD&&SD.pid===undefined)sdEnd();TS=null});
+
+/* ---------- tab bar, day changes ---------- */
+{const tab=ACT.tab;ACT.tab=(d,el)=>{
+  if(el&&el.closest('.tabbar')&&d.tab===(isAdmin()&&MORE_VIEWS.includes(U.view)?'mas':U.view)&&d.tab===U.view){window.scrollTo({top:0,behavior:REDUCE.matches?'auto':'smooth'});return}
+  if(el&&el.closest('.tabbar'))haptic();
+  tab(d,el);
+  const b=document.querySelector('.tabbar button[aria-current="page"]');if(b)b.classList.add('bounce')}}
+{const day=ACT.day;ACT.day=(d,el)=>{haptic();day(d,el);slideDay(+d.n)}}
+{const gt=ACT.goToday;ACT.goToday=(d,el)=>{const back=U.date>today();gt(d,el);slideDay(back?-1:1)}}
+function slideDay(n){const l=document.querySelector('#app main .list, #app main .empty');if(l&&!REDUCE.matches)l.classList.add(n>0?'slide-l':'slide-r')}
+let DB=null;
+document.addEventListener('pointerdown',e=>{const d=e.target.closest('#app .datebar');DB=d&&!e.target.closest('input,select')?{x:e.clientX,y:e.clientY,pid:e.pointerId}:null});
+document.addEventListener('pointerup',e=>{if(!DB||DB.pid!==e.pointerId)return;const dx=e.clientX-DB.x,dy=e.clientY-DB.y;DB=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&ACT.day&&document.querySelector('#app .datenav [data-act="day"]'))ACT.day({n:dx<0?1:-1})});
+
+/* ---------- pull to refresh (the app runs full screen on the iPhone, where Safari's own pull is gone) ---------- */
+let PR=null;
+document.addEventListener('touchstart',e=>{PR=null;if(!U.me||U.modal||window.scrollY>0||e.touches.length>1||e.target.closest('#modal-root,#cm,.tabbar,.sheet,input,textarea,select'))return;PR={y:e.touches[0].clientY,x:e.touches[0].clientX,d:0}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!PR)return;const t=e.touches[0],dy=t.clientY-PR.y,dx=t.clientX-PR.x;
+  if(!PR.on){if(dy>10&&dy>Math.abs(dx)*1.5&&window.scrollY<=0&&!(G&&G.mode==='swipe')){PR.on=true;PR.el=document.createElement('div');PR.el.className='ptr';PR.el.innerHTML=IC2.refresh;document.body.appendChild(PR.el)}else if(Math.abs(dx)>10||dy<0){PR=null;return}else return}
+  e.preventDefault();PR.d=Math.min(110,dy*.5);const p=Math.min(1,PR.d/70);
+  PR.el.style.opacity=p;PR.el.style.transform=`translateY(${PR.d-20}px) rotate(${PR.d*4}deg)`;
+  if(p>=1&&!PR.armed){PR.armed=true;haptic()} else if(p<1)PR.armed=false},{passive:false});
+document.addEventListener('touchend',()=>{if(!PR||!PR.on){PR=null;return}const {el,armed}=PR;PR=null;
+  if(armed){el.style.transform='translateY(50px)';el.classList.add('spin');ACT.refresh();setTimeout(()=>{el.style.transition='opacity .2s';el.style.opacity='0';setTimeout(()=>el.remove(),220)},900)}
+  else el.remove()});
+
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='A')return;const fn=ACT[el.dataset.act];if(fn){e.preventDefault();fn(el.dataset,el,e)}});
 document.addEventListener('input',e=>{if(e.target.id==='rp-note'&&U.rep&&!REC)U.rep.note=e.target.value;if(e.target.id==='rp-by'&&U.rep)U.rep.by=e.target.value;if(e.target.id==='rp-cash'&&U.rep)U.rep.cash=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='month-who'){U.monthWho=e.target.value;render()}

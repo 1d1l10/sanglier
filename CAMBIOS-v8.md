@@ -35,3 +35,11 @@ Only `staff/index.html` changed. Server functions, Airtable tables and environme
 - Laia and Xema are notified automatically (a push, plus the request in Panel), the same as before. The teacher can tap **Deshacer** while the request is pending.
 - On the server, "Otro" no longer needs a note.
 - The Avisos tab is visible again.
+
+## More like an iPhone app, 2 Dec
+- **Dark mode in the school colours:** night navy backgrounds (#0F1730, as on ethsanglierskischool.com) with the school red for the main buttons, selected chips and the active tab. Light mode is unchanged.
+- **Menu on each class:** press and hold a class (or tap **⋯**, easier with gloves). The card lifts, the background blurs and a menu shows Terminar clase / Enviar resumen, Escribir a la familia, Cómo llegar, Copiar referencia and a red Eliminar (or "Deshacer eliminación" if it is already pending). Slide the finger onto an option and lift to pick it, like iOS.
+- **Swipe a class:** right = Terminar clase, left = Eliminar (only where the Eliminar button is shown). A short swipe leaves the button showing; a long one does it straight away.
+- **Sheets close by dragging them down** from the top bar, or by pulling the content down from the top (except the forms Terminar clase, Nueva clase and Más días, so nothing typed is lost by accident). Sheets no longer replay their slide-up animation on every redraw.
+- **Small touches:** swipe the date bar left/right to change day, the list slides in that direction; tap the active tab to go back to the top; pull down at the top to refresh; light vibration on these actions (iPhone with iOS 18 or later, and Android).
+- Nothing changed on the server, in Airtable or in the Eliminar flow itself.
