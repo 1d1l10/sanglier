@@ -47,7 +47,7 @@ Push notifications for the team
 - The admin sees in Avisos who has it switched on ("Móvil · 1 dispositivo").
 
 "I can't give this class" (teacher asks, Xema or Laia decide)
-- Teacher: on a future class, "No puedo dar esta clase" > reason > this day only or the rest of the booking > optional note.
+- Teacher: on a future class, "Eliminar" > tap a reason > "Eliminar". Nothing to fill in; Laia and Xema are notified automatically.
   The class stays theirs until an admin answers. They can withdraw the request while it is pending.
 - Admins get a push at once (URGENTE if the class is within 48 h) and review it at the top of Panel ("Panel (2)" on the tab):
   Pasar a otro profe (refused if that teacher is busy) / Anular la clase (a booking left with no classes becomes "Cancelada":

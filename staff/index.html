@@ -205,6 +205,11 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .cxl-wait{display:grid;gap:8px;padding:12px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn)}
 .cxl-wait .actions{margin:0}
 
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reason{min-height:56px;border:0;border-radius:var(--r);background:var(--surface);font-size:17px;font-weight:500;color:var(--ink);padding:8px 10px;line-height:1.2}
+.reason:active{opacity:.6}
+.reason[aria-pressed="true"]{background:var(--bad-bg);color:var(--bad);box-shadow:inset 0 0 0 2px var(--red);font-weight:600}
+.btn.del{background:var(--red);color:#fff}
 /* ---------- month calendar ---------- */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px}
 .cal .dow{text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-bottom:4px}
@@ -1085,7 +1090,7 @@ function loginView(){
 const VIEW_TITLE={panel:'Panel',equipo:'Equipo',hoy:'Mis clases',mes:'Mes',libre:'Disponible',avisos:'Avisos',perfiles:'Perfiles',mas:'Más'};
 const MORE_VIEWS=['perfiles','hoy','libre','mas'];
 /* Avisos tab hidden until its Airtable table is ready: set to true to show it again */
-const SHOW_AVISOS=false;
+const SHOW_AVISOS=true;
 function viewTitle(){
   if(isShared()) return 'Hoy';
   if(!isAdmin()) return {hoy:'Mis clases',mes:'Mi mes',libre:'Disponible'}[U.view]||'Mis clases';
@@ -1547,28 +1552,24 @@ function needCxl(){
 const cxlFor=id=>(U.cxl||[]).find(r=>r.state==='Pendiente'&&r.occIds.includes(id));
 const cxlDate=x=>{const [d,t]=String(x).split(' ');return esc(fmtDate(d))+(t?' '+esc(t):'')};
 const fn1=s=>String(s||'').trim().split(/\s+/)[0];
+/* "Eliminar": one tap on a reason, one tap on Eliminar. Laia and Xema get it automatically (push + Panel). */
+const CXL_LABEL={'Estoy enfermo/a':'Enfermo/a','Lesión':'Lesión','Asunto personal':'Asunto personal','El cliente no puede venir':'El cliente no viene','Mal tiempo o pistas cerradas':'Mal tiempo','Otro':'Otro'};
 function cxlBox(c){
   const rq=cxlFor(c.id);
-  if(rq) return `<div class="cxl-wait"><strong>Has pedido no dar esta clase</strong><span class="small">${esc(rq.reason)}. Laia o Xema te responden en el móvil. Hasta entonces, la clase sigue siendo tuya.</span>
-    <div class="actions"><button class="btn sm" data-act="cxlWithdraw" data-id="${rq.id}">Ya puedo, retirar la petición</button></div></div>`;
-  return `<button class="btn block ghost" data-act="cxlOpen" data-id="${c.id}">No puedo dar esta clase</button>`;
+  if(rq) return `<div class="cxl-wait"><strong>Eliminación pedida · ${esc(CXL_LABEL[rq.reason]||rq.reason)}</strong><span class="small">Laia y Xema ya lo saben. Hasta que lo confirmen, la clase sigue siendo tuya.</span>
+    <div class="actions"><button class="btn sm" data-act="cxlWithdraw" data-id="${rq.id}">Deshacer</button></div></div>`;
+  return `<button class="btn block ghost danger" data-act="cxlOpen" data-id="${c.id}">Eliminar</button>`;
 }
 function cxlSheet(){
   const X=U.cx,c=findItem(X.id);if(!c)return '';
-  const b=c.booking||{}, urgent=c.date<=addDays(today(),2);
-  const laiaTxt=`Hola Laia, soy ${U.me.name}. No puedo dar la clase de ${b.client||''} del ${fmtDate(c.date)} a las ${c.start}. Te lo he pedido en la app.`;
-  return sheet('No puedo dar esta clase',`
-    <div class="step"><h3><b>1</b>¿Qué pasa?</h3><div class="chips">${CXL_REASONS.map(r=>`<button type="button" class="chip" data-act="cxlReason" data-v="${esc(r)}" aria-pressed="${X.reason===r}">${esc(r)}</button>`).join('')}</div></div>
-    <div class="step"><h3><b>2</b>¿Qué días?</h3><div class="chips">
-      <button type="button" class="chip" data-act="cxlScope" data-v="one" aria-pressed="${X.scope==='one'}">Solo este día</button>
-      <button type="button" class="chip" data-act="cxlScope" data-v="rest" aria-pressed="${X.scope==='rest'}">Este y los siguientes de esta reserva</button></div></div>
-    <div class="step"><h3><b>3</b>Algo más para Laia</h3><p class="small muted">Opcional. Si sabes quién te la puede cubrir, ponlo aquí.</p>
-      <textarea class="inp" id="cx-note" rows="3" placeholder="Por ejemplo: Kike está libre esa mañana">${esc(X.note)}</textarea></div>
-    ${urgent?`<div class="banner bad"><strong>Es para muy pronto</strong><span class="small">Envíalo y además escribe a Laia ahora, para que le dé tiempo a buscar a alguien.</span>
-      ${U.laiaWa?`<a class="btn" href="${wa(U.laiaWa,laiaTxt)}" target="_blank" rel="noopener">WhatsApp a Laia</a>`:''}</div>`:''}
+  const b=c.booking||{};
+  return sheet('Eliminar clase',`
+    <p class="group-h">Motivo</p>
+    <div class="reasons" role="group" aria-label="Motivo">${CXL_REASONS.map(r=>`<button type="button" class="reason" data-act="cxlReason" data-v="${esc(r)}" aria-pressed="${X.reason===r}">${esc(CXL_LABEL[r]||r)}</button>`).join('')}</div>
     <p class="err">${esc(X.err||'')}</p>
-    <button class="btn huge primary" data-act="cxlSend" ${X.saving?'disabled':''}>${X.saving?'Enviando…':'Enviar a Laia y Xema'}</button>`,
-    `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}. Hasta que te respondan, la clase sigue siendo tuya.`);
+    <button class="btn huge del" data-act="cxlSend" ${X.saving||!X.reason?'disabled':''}>${X.saving?'Eliminando…':'Eliminar'}</button>
+    <p class="group-f">Laia y Xema reciben el aviso al momento. Hasta que lo confirmen, la clase sigue siendo tuya.</p>`,
+    `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
 }
 function cxlPanel(){
   const L=needCxl();
@@ -1939,18 +1940,16 @@ const ACT={
     catch(e){N.saving=false;N.err=e.message;render()}},
   extend:async d=>{const c=findItem(d.id);
     try{const r=await api(`classes/${d.id}/extend`,{method:'POST',body:{minutes:+d.min}});c.end=r.end;c.hours=(toMin(c.end)-toMin(c.start))/60;toast(`Clase alargada hasta las ${r.end}`);U.dash=null;render()}catch(e){toast(e.message)}},
-  cxlOpen:d=>{U.cx={id:d.id,reason:'',scope:'one',note:'',err:''};U.modal={type:'cxl'};render()},
-  cxlReason:d=>{const X=U.cx;if($('cx-note'))X.note=$('cx-note').value;X.reason=d.v;X.err='';render()},
-  cxlScope:d=>{const X=U.cx;if($('cx-note'))X.note=$('cx-note').value;X.scope=d.v;render()},
-  cxlSend:async()=>{const X=U.cx;X.note=($('cx-note')?.value||X.note||'').trim();
-    if(!X.reason){X.err='Elige qué pasa.';return render()}
-    if(X.reason==='Otro'&&X.note.length<3){X.err='Cuéntale a Laia qué pasa en la nota.';return render()}
+  cxlOpen:d=>{U.cx={id:d.id,reason:'',err:''};U.modal={type:'cxl'};render()},
+  cxlReason:d=>{const X=U.cx;X.reason=d.v;X.err='';render()},
+  cxlSend:async()=>{const X=U.cx;
+    if(!X.reason){X.err='Elige el motivo.';return render()}
     X.saving=true;render();
-    try{const r=await api('cancel',{method:'POST',body:{occId:X.id,scope:X.scope,reason:X.reason,note:X.note}});
-      U.modal=null;U.cxl=null;U.dash=null;toast(r.urgent?'Enviado. Escríbele también a Laia, que es para muy pronto.':'Enviado a Laia y Xema. La respuesta te llega al móvil.');render()}
+    try{await api('cancel',{method:'POST',body:{occId:X.id,scope:'one',reason:X.reason}});
+      U.modal=null;U.cxl=null;U.dash=null;toast('Hecho. Laia y Xema ya están avisados.');render()}
     catch(e){X.saving=false;X.err=e.message;render()}},
-  cxlWithdraw:async(d,el)=>{if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='¿Seguro? Toca otra vez';return}
-    try{await api('cancel/'+d.id,{method:'DELETE'});U.cxl=null;U.dash=null;toast('Petición retirada. La clase sigue siendo tuya.');render()}catch(e){toast(e.message)}},
+  cxlWithdraw:async(d,el)=>{
+    try{await api('cancel/'+d.id,{method:'DELETE'});U.cxl=null;U.dash=null;toast('Deshecho. La clase sigue siendo tuya.');render()}catch(e){toast(e.message)}},
   cxlDecide:d=>{const req=(U.cxl||[]).find(r=>r.id===d.id);if(!req)return;U.cz={id:d.id,a:d.a,req,teacher:'',comment:'',err:''};U.modal={type:'cxlDec'};render()},
   czTeacher:d=>{const Z=U.cz;if($('cz-note'))Z.comment=$('cz-note').value;Z.teacher=d.v;Z.err='';render()},
   czSave:async()=>{const Z=U.cz;Z.comment=($('cz-note')?.value||Z.comment||'').trim();

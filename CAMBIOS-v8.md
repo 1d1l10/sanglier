@@ -29,3 +29,9 @@ Only `staff/index.html` changed. Server functions, Airtable tables and environme
 
 ## Try it locally
 `python3 -m http.server` in this folder, open http://localhost:8000/staff/ and use a PIN starting with 0 (Laia, admin), 2 (Jasone, instructor) or 3 (Sanglier, shared). This is demo data only.
+
+## Eliminar a class (instructors), 2 Dec
+- The class button now just says **Eliminar**. Tap it, tap a reason (Enfermo/a, Lesión, Asunto personal, El cliente no viene, Mal tiempo, Otro), then tap **Eliminar**. There is no form, no note and no choice of days.
+- Laia and Xema are notified automatically (a push, plus the request in Panel), the same as before. The teacher can tap **Deshacer** while the request is pending.
+- On the server, "Otro" no longer needs a note.
+- The Avisos tab is visible again.
