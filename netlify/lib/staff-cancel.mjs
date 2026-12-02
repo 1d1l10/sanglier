@@ -1,6 +1,7 @@
 // Eth Sànglier · teachers ask to cancel a class, Administración (Xema, Laia) decides.
 //
-//   1. The teacher taps "No puedo dar esta clase" on the class: reason, this day only or the rest of the booking, a note.
+//   1. The teacher taps "Eliminar" on the class, then one reason, then "Eliminar" (no note, no form; the app sends scope "one").
+//      The API still accepts scope "rest" and an optional note.
 //      -> one row in the Airtable table "Cancelaciones" (Estado = Pendiente), a line in the booking's internal notes,
 //         and a push to every admin (marked URGENTE when the class is within 48 h).
 //   2. An admin reviews it in the app (Panel) and picks one of:
@@ -108,7 +109,6 @@ export async function requestCancel(me, body) {
   const reason = String(body.reason || "");
   if (!REASONS.includes(reason)) throw new Refused(400, "Elige el motivo.");
   const note = clean(body.note, 500);
-  if (reason === "Otro" && note.length < 3) throw new Refused(400, "Cuéntale a Laia el motivo en la nota.");
   const scope = body.scope === "rest" ? "rest" : "one";
   const c = await classesOf(me, String(body.occId || ""), scope);
   const open = await readReqs(`{Estado}='${STATES.pending}'`);

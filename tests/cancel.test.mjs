@@ -93,11 +93,12 @@ test("only your own future classes, with a reason; 'rest' takes the later days o
   await assert.rejects(C.requestCancel(kike, { occId: RID(1), reason: "Lesión" }), /no es tuya/);
   await assert.rejects(C.requestCancel(jasone, { occId: RID(5), reason: "Lesión" }), /ya ha pasado/);
   await assert.rejects(C.requestCancel(jasone, { occId: RID(1), reason: "Porque sí" }), /Elige el motivo/);
-  await assert.rejects(C.requestCancel(jasone, { occId: RID(1), reason: "Otro" }), /nota/);
   await assert.rejects(C.requestCancel({ name: "Sanglier", role: "Ocasional" }, { occId: RID(1), reason: "Lesión" }), /perfil/);
   const r = await C.requestCancel(jasone, { occId: RID(2), reason: "Asunto personal", scope: "rest" });
   assert.equal(r.classes, 2, "day 2 and day 3, not the past day nor day 1");
   assert.equal(db.Cancelaciones[0].fields.Clases, `${RID(2)},${RID(3)}`);
+  const o = await C.requestCancel(jasone, { occId: RID(1), reason: "Otro" });   // one tap: no note needed, not even for "Otro"
+  assert.equal(o.classes, 1);
 });
 
 test("admin passes it to another teacher: refused if busy, moved if free", async () => {
