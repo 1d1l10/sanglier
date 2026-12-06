@@ -125,6 +125,10 @@ button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webk
 .kpi.alert b{color:var(--red)}
 .empty{padding:18px;text-align:center;color:var(--muted);background:var(--fill);border-radius:var(--r);font-size:15px}
 .card .empty{background:var(--sunk)}
+.mq{display:grid;gap:8px}.mq-i{display:grid;gap:5px;padding:10px 12px;background:var(--surface);border-radius:10px;font-size:15px}
+.mq-i .mq-t{display:flex;justify-content:space-between;gap:10px}.mq-i .mq-t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mq-bar{height:4px;border-radius:2px;background:var(--fill)}.mq-bar i{display:block;height:100%;border-radius:2px;background:var(--tint);width:0}
+.mq-i.ok .mq-bar i{background:#34C759}.mq-i.err .mq-bar i{background:var(--red)}
 .banner{border-radius:var(--r);padding:12px 14px;display:grid;gap:8px;font-size:15px}
 .banner strong{font-weight:600;font-size:16px}
 .banner .btn{justify-self:start}
@@ -804,7 +808,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 
 /* ================= STATE ================= */
 const U={pin:'',err:'',busy:false,token:null,me:null,laiaWa:'',demo:false,view:'hoy',date:today(),month:today().slice(0,7),sel:today(),
-  monthWho:'',team:null,cache:{},pending:{},failed:{},modal:null,rep:null,rec:null,reason:REASONS[0]};
+  monthWho:'',team:null,cache:{},pending:{},failed:{},modal:null,rep:null,rec:null,reason:REASONS[0],media:{}};
 const isAdmin=()=>U.me&&U.me.role===ADMIN;
 const isShared=()=>U.me&&U.me.role===OCC;
 
@@ -1028,6 +1032,7 @@ const DEMO={
       if(amount>0){this.cashLog.push({teacher:r.teacher,client:r.booking.client,date:r.date,amount,handed:false});
         if(pend!=null)this.rows.forEach(x=>{if(x.booking&&x.booking.resId===r.booking.resId)x.booking.pending=Math.max(0,Math.round((pend-amount)*100)/100)})}
       return {ok:true};}
+    if(route==='media'){if(method==='GET')return {folderUrl:'',files:[]};throw new Error('En la demo no se suben archivos.')}
     throw new Error('Ruta no encontrada.');
   }
 };
@@ -1816,7 +1821,7 @@ function summaryText(c){
 }
 function familyText(c){
   const b=c.booking||{};
-  return `Hola ${String(b.client||'').split(' ')[0]}, soy ${U.me.name}, de Eth Sànglier.\n\nResumen de la clase de hoy:\n• Nivel al terminar: pista ${String(c.level).toLowerCase()} (${LEVEL_DESC[c.level]||''})\n• Lo trabajado: ${c.summary}\n\nEn la próxima clase seguimos desde aquí.`;
+  return `Hola ${String(b.client||'').split(' ')[0]}, soy ${U.me.name}, de Eth Sànglier.\n\nResumen de la clase de hoy:\n• Nivel al terminar: pista ${String(c.level).toLowerCase()} (${LEVEL_DESC[c.level]||''})\n• Lo trabajado: ${c.summary}\n\nEn la próxima clase seguimos desde aquí.${U.media[c.id]?`\n\nFotos y vídeos de la clase: ${U.media[c.id]}`:''}`;
 }
 const wa=(num,text)=>`https://wa.me/${String(num).replace(/\D/g,'')}?text=${encodeURIComponent(text)}`;
 function sentSheet(){
@@ -1828,10 +1833,57 @@ function sentSheet(){
       :'<p class="wa-note">Falta el WhatsApp de Laia en la configuración. Copia el texto y envíaselo.</p>'}
     ${!isShared()&&b.wa?`<a class="btn huge" href="${esc(waTo(b.wa,familyText(c)))}" target="_blank" rel="noopener">Enviar a la familia</a>`:''}
     <button class="btn block" data-act="copyMsg">Copiar texto</button>
+    <button class="btn block" data-act="media" data-id="${c.id}">${IC2.camera} Fotos y vídeos${U.media[c.id]?' · enlace listo':''}</button>
     ${isShared()?'':`<div class="step"><h3>Después de la clase</h3><p class="small muted">¿Se ha alargado? Se suma a las horas de esta clase.</p>
       <div class="chips">${[30,60,120].map(m=>`<button type="button" class="chip sm" data-act="extend" data-id="${c.id}" data-min="${m}">+${m===30?'30 min':m/60+' h'}</button>`).join('')}</div>
       <div class="actions"><button class="btn" data-act="moreDays" data-id="${c.id}">Más días con esta reserva</button><button class="btn" data-act="otherClass" data-id="${c.id}">Crear otra clase</button></div></div>`}
     <button class="btn block ghost" data-act="closeSheet">Hecho</button>`);
+}
+/* ---------- photos and videos: each file goes from the phone straight to the school's Google Drive ---------- */
+const mb=n=>n>=1e9?num(n/1e9,1)+' GB':num(Math.max(.1,n/1e6),n<1e7?1:0)+' MB';
+function mediaSheet(){
+  const M=U.modal,c=findItem(M.id);if(!c)return '';const b=c.booking||{},q=M.queue,busy=q.some(x=>x.st==='wait'||x.st==='up');
+  const fs=M.files||[],nv=fs.filter(f=>f.video).length,link=M.folderUrl;
+  const row=(x,i)=>`<div class="mq-i ${x.st}" id="mq-${i}"><div class="mq-t"><span>${esc(x.name)}</span><span class="small muted">${
+    x.st==='ok'?'Subido':x.st==='err'?'Error':x.st==='wait'?'En cola':Math.round(x.pct)+' %'} · ${mb(x.size)}</span></div>
+    <div class="mq-bar"><i style="width:${x.st==='ok'?100:x.pct}%"></i></div>${x.st==='err'?`<span class="small" style="color:var(--red)">${esc(x.err)}</span>`:''}</div>`;
+  return sheet('Fotos y vídeos',`
+    <p class="small muted">Se guardan en el Google Drive de la escuela, en una carpeta para esta clase. La familia las ve con un enlace, sin cuenta.
+      Sube solo si la familia ha dado permiso para fotos.</p>
+    <button class="btn huge primary" data-act="mediaPick" data-id="${c.id}">${IC2.camera} Añadir fotos o vídeos</button>
+    ${q.length?`<div class="mq">${q.map(row).join('')}</div>`:''}
+    ${busy?'<p class="small muted">Deja la app abierta hasta que terminen. Mejor con wifi para los vídeos.</p>':''}
+    ${q.some(x=>x.st==='err')&&!busy?'<button class="btn block" data-act="mediaRetry">Reintentar los que han fallado</button>':''}
+    ${M.files==null?'<p class="loading">Mirando lo que ya hay…</p>':fs.length?`<p class="small muted">En la carpeta: <b>${fs.length-nv} foto${fs.length-nv===1?'':'s'} y ${nv} vídeo${nv===1?'':'s'}</b>.</p>`:''}
+    ${M.err?`<p class="err">${esc(M.err)}</p>`:''}
+    ${link?`${!isShared()&&b.wa?`<a class="btn huge" href="${esc(waTo(b.wa,`Hola ${fn1(b.client)}, soy ${fn1(U.me.name)}, de Eth Sànglier. Aquí tenéis las fotos y vídeos de la clase: ${link}`))}" target="_blank" rel="noopener">Enviar enlace a la familia</a>`:''}
+      <div class="actions"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir carpeta</a><button class="btn" data-act="mediaCopy">Copiar enlace</button></div>`:''}
+    <button class="btn block ghost" data-act="${U.modal.back?'mediaBack':'closeSheet'}">${U.modal.back?'Volver al resumen':'Hecho'}</button>`,
+    `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
+}
+async function mediaLoad(M){
+  try{const r=await api('media/'+M.id);M.files=r.files;M.folderUrl=r.folderUrl;if(r.folderUrl)U.media[M.id]=r.folderUrl}
+  catch(e){M.files=[];M.err=e.message}
+  if(U.modal===M)render();
+}
+function mediaPaint(M,i){const x=M.queue[i],el=$('mq-'+i);if(!el||U.modal!==M)return;
+  el.querySelector('.mq-bar i').style.width=x.pct+'%';el.querySelector('.mq-t .small').textContent=`${Math.round(x.pct)} % · ${mb(x.size)}`}
+function putFile(url,file,onp){return new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('PUT',url);
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total*100)};
+  x.onload=()=>x.status>=200&&x.status<300?ok():bad(new Error(x.status===403||x.status===507?'El Drive de la escuela está lleno.':'Google no ha aceptado el archivo.'));
+  x.onerror=()=>bad(new Error('Se ha cortado la conexión.'));x.send(file)})}
+async function mediaRun(M){
+  if(M.running)return;M.running=true;
+  for(let i=0;i<M.queue.length;i++){const x=M.queue[i];if(x.st!=='wait')continue;
+    x.st='up';x.pct=0;if(U.modal===M)render();
+    try{const r=await api('media/'+M.id,{method:'POST',body:{name:x.file.name,type:x.file.type,size:x.file.size}});
+      M.folderUrl=r.folderUrl;U.media[M.id]=r.folderUrl;
+      await putFile(r.uploadUrl,x.file,p=>{x.pct=p;mediaPaint(M,i)});x.st='ok';x.file=null}
+    catch(e){x.st='err';x.err=e.message}
+    if(U.modal===M)render();}
+  M.running=false;
+  const ok=M.queue.filter(x=>x.st==='ok').length;if(ok){haptic();M.files=null;mediaLoad(M)}
+  if(U.modal!==M&&ok)toast(`Subidos ${ok} archivo${ok===1?'':'s'} de la clase`);
 }
 function modalView(){
   if(!U.modal) return '';
@@ -1845,6 +1897,7 @@ function modalView(){
   if(U.modal.type==='moreDays') return moreDaysSheet();
   if(U.modal.type==='cxl') return cxlSheet();
   if(U.modal.type==='cxlDec') return cxlDecideSheet();
+  if(U.modal.type==='media') return mediaSheet();
   return '';
 }
 
@@ -2060,6 +2113,14 @@ const ACT={
     try{await api('profiles',{method:'POST',body:{name:N.name,pin:N.pin,role:N.role,disciplines:N.role===OCC?[]:N.disciplines,email:N.role===OCC?'':N.email,phone:N.role===OCC?'':N.phone,notify:N.role===OCC?[]:N.notify.filter(x=>x!=='Reparto'||N.role===ADMIN)}});
       toast(`${N.name} creado · PIN ${N.pin}`);U.modal=null;U.profiles=null;U.team=null;U.notify=null;invalidate();render()}catch(e){N.saving=false;N.err=e.message;render()}},
   scrim:(d,el,e)=>{if(e.target===el&&!['close','newClass','moreDays'].includes(U.modal?.type)){U.modal=null;render()}},
+  media:d=>{const back=U.modal?.type==='sent'?{type:'sent',id:d.id,fresh:U.modal.fresh}:null;
+    const M={type:'media',id:d.id,queue:[],files:null,folderUrl:U.media[d.id]||'',back};U.modal=M;render();mediaLoad(M)},
+  mediaBack:()=>{U.modal=U.modal.back;render()},
+  mediaPick:()=>{const M=U.modal,inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='image/*,video/*';
+    inp.onchange=()=>{const fs=[...inp.files];if(!fs.length)return;M.err='';
+      fs.forEach(f=>M.queue.push({file:f,name:f.name,size:f.size,pct:0,st:'wait'}));render();mediaRun(M)};inp.click()},
+  mediaRetry:()=>{const M=U.modal;M.queue.forEach(x=>{if(x.st==='err'&&x.file){x.st='wait';x.err=''}});render();mediaRun(M)},
+  mediaCopy:async()=>{const t=U.modal.folderUrl;try{await navigator.clipboard.writeText(t);toast('Enlace copiado')}catch(e){toast(t)}},
 };
 Object.assign(ACT,{
   pushSheet:()=>{PUSH.msg='';U.modal={type:'push'};render();if(PUSH.state==='checking')pushCheck()},
@@ -2073,6 +2134,7 @@ Object.assign(ACT,{
    sheets close by dragging them down; tab bar re-tap scrolls to top; swipe the date bar to change day;
    pull down at the top to refresh. Haptics through the iOS 18 <input switch> trick (and vibrate() on Android). */
 const IC2={
+  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.4 2.8 2.8 5.6-6"/></svg>',
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7z"/></svg>',
   map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -2094,6 +2156,7 @@ function cardMenu(c,own){
   const b=c.booking||{}, it=[], rq=own&&!isShared()?cxlFor(c.id):null;
   if(own&&!c.done) it.push(['close','Terminar clase',IC2.check]);
   if(own&&c.done) it.push(['resend','Enviar resumen',IC2.send]);
+  if(own||isAdmin()) it.push(['media','Fotos y vídeos',IC2.camera]);
   if(!isShared()&&b.wa) it.push(['wa','Escribir a la familia',IC2.chat]);
   if(CMSG.mapSearch(b.meeting)) it.push(['maps','Cómo llegar',IC2.map]);
   if(b.ref) it.push(['copy','Copiar referencia',IC2.copy]);
@@ -2106,6 +2169,7 @@ function cardAct(a,id){
   const c=findItem(id);if(!c)return;const b=c.booking||{};
   if(a==='close') ACT.close({id});
   else if(a==='resend') ACT.resend({id});
+  else if(a==='media') ACT.media({id});
   else if(a==='del') ACT.cxlOpen({id});
   else if(a==='undo'){const rq=cxlFor(id);if(rq)ACT.cxlWithdraw({id:rq.id})}
   else if(a==='wa') openOut(waTo(b.wa,`Hola ${fn1(b.client)}, soy ${fn1(U.me.name)}, de Eth Sànglier. `));

@@ -16,6 +16,7 @@ import { upcoming, sampleMessages, confirmAttendance, langOf, loadPoints } from 
 import { waNumber, validEmail } from "../lib/staff-digest.mjs";
 import { Refused, createClass, extendClass, addDays_ as addBookingDays, recentChanges } from "../lib/staff-classes.mjs";
 import { parseAmount, checkCash, applyCash, cashLedger, handover, moneyPanel } from "../lib/staff-cash.mjs";
+import { mediaReady, startUpload, listMedia, MediaError } from "../lib/staff-media.mjs";
 import { REASONS, listRequests, requestCancel, withdrawCancel, decideCancel } from "../lib/staff-cancel.mjs";
 
 /* ---------------- helpers ---------------- */
@@ -193,6 +194,21 @@ export default async (req, context) => {
         [F.oAt]: new Date().toISOString(), ...(amount > 0 ? { [F.oCash]: amount } : {}) } }], typecast: true } });
       await applyCash(me, resId, amount, f[F.oClient] || "");
       return json({ ok: true });
+    }
+
+    /* ---------- photos and videos of a class: straight from the phone to the school's Google Drive (lib/staff-media.mjs) ---------- */
+    if (route === "media" && id) {
+      if (!mediaReady()) return err(503, "Falta conectar el Google Drive de la escuela (ver LEEME).");
+      const r = await getRow(id), f = r.fields, owner = f[F.oProf]?.name || f[F.oProf];
+      if (!(f[F.oRes] || []).length) return err(400, "Eso es un bloqueo, no una clase.");
+      if (owner !== me.name && !isAdmin) return err(403, "Esa clase no es tuya.");
+      if (isShared && f[F.oDate] !== madridToday()) return err(403, "Solo puedes subir fotos de las clases de hoy.");
+      if (req.method === "GET") return json(await listMedia(id));
+      if (req.method === "POST") {
+        const file = await req.json().catch(() => ({}));
+        const info = { date: f[F.oDate], start: f[F.oStart], client: f[F.oClient], teacher: owner };
+        return json(await startUpload(id, info, file, req.headers.get("origin") || url.origin));
+      }
     }
 
     /* ---------- profiles (Administración) ---------- */
@@ -451,7 +467,7 @@ export default async (req, context) => {
 
     return err(404, "Ruta no encontrada.");
   } catch (e) {
-    if (e instanceof Refused) return err(e.status, e.message);
+    if (e instanceof Refused || e instanceof MediaError) return err(e.status, e.message);
     console.error("staff-api", e);
     return err(e.status === 422 ? 400 : 502, "No se ha podido hablar con Airtable. Prueba otra vez en un minuto.");
   }
