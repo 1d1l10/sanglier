@@ -79,3 +79,15 @@ test("list: nothing before the first upload, then the class files", async () => 
   assert.equal(r.folderUrl, cls.webViewLink);
   assert.deepEqual(r.files, [{ id: "v1", name: "clip.mp4", video: true, size: 1234 }]);
 });
+
+test("a rejected Google token: plain words for everyone, the technical reason apart", async () => {
+  reset();
+  const ok = globalThis.fetch;
+  globalThis.fetch = async (input, init) => String(input).includes("oauth2") ? res({ error: "invalid_grant" }, 400) : ok(input, init);
+  try {
+    const e = await M.startUpload("recA", info, { name: "a.jpg", type: "image/jpeg", size: 1 }, "").catch(x => x);
+    assert.equal(e.status, 502);
+    assert.doesNotMatch(e.message, /google|drive|token/i);
+    assert.match(e.tech, /GOOGLE_REFRESH_TOKEN.*invalid_grant/);
+  } finally { globalThis.fetch = ok; }
+});

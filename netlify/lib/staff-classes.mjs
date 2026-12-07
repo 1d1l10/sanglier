@@ -17,7 +17,8 @@ const short = d => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`;
 const monthLabel = d => `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 const hh = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const hTxt = h => String(Math.round(h * 10) / 10).replace(".", ",");
-export class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
+// tech: the technical reason, shown only to the people who look after the app (see TECH in staff/index.html)
+export class Refused extends Error { constructor(status, message, tech) { super(message); this.status = status; this.tech = tech; } }
 
 /* ---------- text fields of Reservas, from the list of slots ---------- */
 export function describe(slots) {
