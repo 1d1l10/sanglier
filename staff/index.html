@@ -2366,7 +2366,9 @@ document.addEventListener('touchend',()=>{if(!PR||!PR.on){PR=null;return}const {
   if(armed){el.style.transform='translateY(50px)';el.classList.add('spin');ACT.refresh();setTimeout(()=>{el.style.transition='opacity .2s';el.style.opacity='0';setTimeout(()=>el.remove(),220)},900)}
   else el.remove()});
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='A')return;const fn=ACT[el.dataset.act];if(fn){e.preventDefault();fn(el.dataset,el,e)}});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='A')return;
+  const a=e.target.closest('a[href]');if(a&&el.contains(a))return;   /* a plain link inside a sheet (calendar, WhatsApp, Drive) must open, not be swallowed by the sheet's backdrop */
+  const fn=ACT[el.dataset.act];if(fn){e.preventDefault();fn(el.dataset,el,e)}});
 document.addEventListener('input',e=>{if(e.target.id==='rp-note'&&U.rep&&!REC)U.rep.note=e.target.value;if(e.target.id==='rp-by'&&U.rep)U.rep.by=e.target.value;if(e.target.id==='rp-cash'&&U.rep)U.rep.cash=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='month-who'){U.monthWho=e.target.value;render()}
   if(/^nc-(d\d+-[dmy]|st\d+|h\d+)$/.test(e.target.id)){readNC();if(isAdmin())loadBusy(U.nc.slots[0].date);render()}
