@@ -1819,7 +1819,7 @@ function closeSheet(){
 }
 function summaryText(c){
   const b=c.booking||{};
-  return `Eth Sànglier · clase cerrada\n${fmtDate(c.date,{weekday:'long',day:'numeric',month:'long'})} · ${c.start}–${c.end}\n${b.ref?b.ref+' · ':''}${b.discipline||''}\nAlumno/a: ${b.client||''}\nNivel al terminar: pista ${String(c.level).toLowerCase()}\nTrabajado: ${c.summary}${c.cash>0?`\nEfectivo cobrado: ${eur(c.cash)}`:''}\nProfe: ${c.closedBy}`;
+  return `Eth Sànglier · clase cerrada\n${fmtDate(c.date,{weekday:'long',day:'numeric',month:'long'})} · ${c.start}–${c.end}\n${b.ref?b.ref+' · ':''}${b.discipline||''}\nAlumno/a: ${b.client||''}\nNivel al terminar: pista ${String(c.level).toLowerCase()}\nTrabajado: ${c.summary}${c.cash>0?`\nEfectivo cobrado: ${eur(c.cash)}`:''}\nProfe: ${c.closedBy}${U.media[c.id]?`\nFotos y vídeos: ${U.media[c.id]}`:''}`;
 }
 function familyText(c){
   const b=c.booking||{};
