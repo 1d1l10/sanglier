@@ -811,6 +811,9 @@ const U={pin:'',err:'',busy:false,token:null,me:null,laiaWa:'',demo:false,view:'
   monthWho:'',team:null,cache:{},pending:{},failed:{},modal:null,rep:null,rec:null,reason:REASONS[0],media:{}};
 const isAdmin=()=>U.me&&U.me.role===ADMIN;
 const isShared=()=>U.me&&U.me.role===OCC;
+/* who sees the technical reason behind an error (Airtable, Netlify, Drive...): the people who look after the app. Everyone else gets plain words. */
+const TECH=/^(xema|prueba)\b/i;
+const isTech=()=>!!(U.me&&TECH.test(String(U.me.name||'').trim()));
 
 /* ================= DEMO API (used when the server can't be reached, e.g. in a preview) ================= */
 const DEMO={
@@ -1092,9 +1095,11 @@ async function api(path,{method='GET',body}={}){
   let r;
   try{ r=await fetch('/api/staff/'+path,{method,headers:{'content-type':'application/json',...(U.token?{authorization:'Bearer '+U.token}:{})},body:body?JSON.stringify(body):undefined}); }
   catch(e){ if(path==='login'&&CAN_DEMO){U.demo=true;return DEMO.call(path,method,body);} throw new Error('Sin conexión. Revisa la cobertura y vuelve a intentarlo.'); }
-  let d; try{d=await r.json()}catch(e){ if(path==='login'&&CAN_DEMO){U.demo=true;return DEMO.call(path,method,body);} throw new Error('El servidor no responde. Prueba en un minuto.'); }
-  if(r.status===401&&path!=='login'){logout(d.error);throw new Error(d.error);}
-  if(!r.ok) throw new Error(d.error||'Error inesperado.');
+  let d; try{d=await r.json()}catch(e){ if(path==='login'&&CAN_DEMO){U.demo=true;return DEMO.call(path,method,body);} throw new Error('La app no responde. Prueba en un minuto.'); }
+  if(d&&d.tech)console.warn('[staff]',path,d.tech);
+  const msg=(d.error||'Algo no ha ido bien. Prueba otra vez.')+(d.tech&&isTech()?` · ${d.tech}`:'');
+  if(r.status===401&&path!=='login'){logout(msg);throw new Error(msg);}
+  if(!r.ok) throw new Error(msg);
   return d;
 }
 function invalidate(){U.cache={};U.pending={};U.failed={};U.dash=null;U.cxl=null;U.ncBusy=null}
@@ -1214,7 +1219,7 @@ function classCard(c,{own=true,showTeacher=false}={}){
     ${c.done?`<p class="report"><span>${esc(c.summary)}</span><span class="muted">Cerrada por ${esc(c.closedBy)}</span></p>`:''}
     ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button><button class="btn sm" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button></div>`
       :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button><button class="btn block" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button>${pend||isShared()?'':cxlBox(c)}`)
-      :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}</div>`}
+      :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}${isAdmin()?`<button class="btn sm" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button>`:''}</div>`}
   </article></div>`;
 }
 
@@ -1579,7 +1584,7 @@ function newClassSheet(){
     <label class="field"><span>Notas para el equipo (opcional)</span><textarea class="inp" id="nc-notes" rows="2">${esc(N.notes)}</textarea></label>
     <p class="err">${esc(N.err||'')}</p>
     <button class="btn huge primary" data-act="ncCreate" ${N.saving?'disabled':''}>${N.saving?'Creando…':adm?'Crear clase':'Guardar la clase'}</button></div>`,
-    adm?'Se guarda en Airtable, en la misma reserva que usa la web.':'Queda como «Faltan datos» para que Laia la confirme y la cobre.');
+    adm?'Se guarda en la misma reserva que usa la web.':'Queda como «Faltan datos» para que Laia la confirme y la cobre.');
 }
 function openMD(id){
   const c=findItem(id);
@@ -1708,7 +1713,7 @@ function clientsView(){
   if(!d) return loadingP('Cargando los recordatorios…');
   const S=d.setup;
   const status=U.demo?`<div class="banner warn"><strong>Modo demo.</strong> Reservas de ejemplo. Los mensajes son los reales; «Enviar prueba» solo simula el envío.</div>`
-    :!(S.on&&S.clients)?`<div class="banner warn"><strong>Los recordatorios a clientes están apagados.</strong> Puedes ver los mensajes y enviarte una prueba, pero no sale nada solo hasta que se active (variable NOTIFY_CLIENTS=1 en Netlify).</div>`
+    :!(S.on&&S.clients)?`<div class="banner warn"><strong>Los recordatorios a clientes están apagados.</strong> Puedes ver los mensajes y enviarte una prueba, pero no sale nada solo hasta que se active${isTech()?' (variable NOTIFY_CLIENTS=1 en Netlify)':'. Pídeselo a Xema'}.</div>`
     :`<div class="banner ok"><strong>Recordatorios activados.</strong> ${(S.clientKinds||['c7','c1']).map(k=>k==='c7'?`7 días antes (desde las ${esc(S.clientAt)})`:k==='c1'?`la noche antes (desde las ${esc(S.clientNight||'19:00')})`:'2 horas antes de cada clase').join(' · ')}. Indicaciones de cada punto de encuentro: tabla «Puntos de encuentro» en Airtable${S.dryRun?' · en simulación: no se envía nada':''}.</div>`;
   const ready=`<div class="chan"><span class="pill ${S.emailReady?'ok':'bad'}">Email ${S.emailReady?'listo':'sin configurar'}</span><span class="pill ${S.clientWa?'ok':''}">WhatsApp clientes ${S.clientWa?'listo':'apagado'}</span></div>`;
   const B=d.bookings, paid=B.filter(b=>b.state==='Señal pagada'||b.state==='Confirmada');
@@ -1806,18 +1811,20 @@ function closeSheet(){
       <div class="chips">${[[0,'Tal como estaba'],[30,'+30 min'],[60,'+1 h'],[120,'+2 h']].map(([m,l])=>`<button type="button" class="chip" data-act="repExtra" data-v="${m}" aria-pressed="${(R.extra||0)===m}">${l}</button>`).join('')}</div></div>`}
     ${isShared()?`<div class="step"><h3><b>4</b>Tu nombre</h3><input class="inp" id="rp-by" value="${esc(R.by)}" placeholder="Así sabe Laia quién dio la clase" autocomplete="given-name"></div>`:''}
     <div class="step"><h3><b>5</b>¿Has cobrado en efectivo?</h3>
-      ${!isShared()&&b.pending>0?`<p class="small muted">A esta reserva le quedan <b>${eur(b.pending)}</b> por pagar.</p>`:'<p class="small muted">Si el cliente te ha pagado algo en mano, anótalo. Se suma a la reserva en Airtable.</p>'}
+      ${!isShared()&&b.pending>0?`<p class="small muted">A esta reserva le quedan <b>${eur(b.pending)}</b> por pagar.</p>`:'<p class="small muted">Si el cliente te ha pagado algo en mano, anótalo. Se suma a su reserva.</p>'}
       <div class="chips"><button type="button" class="chip" data-act="repCash" data-v="no" aria-pressed="${R.cashMode==='no'}">No he cobrado nada</button>
         <button type="button" class="chip" data-act="repCash" data-v="yes" aria-pressed="${R.cashMode==='yes'}">Sí, he cobrado</button></div>
       ${R.cashMode==='yes'?`<div class="cashbox"><input class="inp" id="rp-cash" type="text" inputmode="decimal" placeholder="0 €" value="${esc(R.cash||'')}" autocomplete="off" aria-label="Importe cobrado en euros">
         ${!isShared()&&b.pending>0?`<div class="chips"><button type="button" class="chip sm" data-act="repCashAll" data-v="${b.pending}">Todo (${eur(b.pending)})</button></div>`:''}</div>`:''}</div>
+    <div class="step"><h3><b>6</b>Fotos y vídeos <span class="muted small">(opcional)</span></h3>
+      <button type="button" class="btn block" data-act="media" data-id="${c.id}">${IC2.camera}${U.media[c.id]?'Fotos y vídeos · añadir más':'Subir fotos o vídeos de la clase'}</button></div>
     <p class="err" id="form-err">${esc(R.err||'')}</p>
     <button class="btn huge primary" data-act="saveClose" ${R.saving?'disabled':''}>${R.saving?'Guardando…':'Guardar y cerrar clase'}</button>`,
     `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
 }
 function summaryText(c){
   const b=c.booking||{};
-  return `Eth Sànglier · clase cerrada\n${fmtDate(c.date,{weekday:'long',day:'numeric',month:'long'})} · ${c.start}–${c.end}\n${b.ref?b.ref+' · ':''}${b.discipline||''}\nAlumno/a: ${b.client||''}\nNivel al terminar: pista ${String(c.level).toLowerCase()}\nTrabajado: ${c.summary}${c.cash>0?`\nEfectivo cobrado: ${eur(c.cash)}`:''}\nProfe: ${c.closedBy}`;
+  return `Eth Sànglier · clase cerrada\n${fmtDate(c.date,{weekday:'long',day:'numeric',month:'long'})} · ${c.start}–${c.end}\n${b.ref?b.ref+' · ':''}${b.discipline||''}\nAlumno/a: ${b.client||''}\nNivel al terminar: pista ${String(c.level).toLowerCase()}\nTrabajado: ${c.summary}${c.cash>0?`\nEfectivo cobrado: ${eur(c.cash)}`:''}\nProfe: ${c.closedBy}${U.media[c.id]?`\nFotos y vídeos: ${U.media[c.id]}`:''}`;
 }
 function familyText(c){
   const b=c.booking||{};
@@ -1827,10 +1834,10 @@ const wa=(num,text)=>`https://wa.me/${String(num).replace(/\D/g,'')}?text=${enco
 function sentSheet(){
   const c=findItem(U.modal.id);if(!c)return '';const b=c.booking||{}, t=summaryText(c);
   return sheet(U.modal.fresh?'Clase cerrada':'Enviar resumen',`
-    ${U.modal.fresh?`<div class="banner ok"><strong>Guardado en Airtable. Ya cuenta en tus horas.</strong><span class="small">${c.cash>0?`Efectivo anotado: ${eur(c.cash)}.`:'Anotado: sin cobro en efectivo.'}</span></div>`:''}
+    ${U.modal.fresh?`<div class="banner ok"><strong>Guardado. Ya cuenta en tus horas.</strong><span class="small">${c.cash>0?`Efectivo anotado: ${eur(c.cash)}.`:'Anotado: sin cobro en efectivo.'}</span></div>`:''}
     <textarea class="inp msg" id="msg-text" rows="8" readonly>${esc(t)}</textarea>
     ${U.laiaWa?`<a class="btn huge primary" href="${wa(U.laiaWa,t)}" target="_blank" rel="noopener">Enviar resumen a Laia</a>`
-      :'<p class="wa-note">Falta el WhatsApp de Laia en la configuración. Copia el texto y envíaselo.</p>'}
+      :'<p class="wa-note">No tenemos el WhatsApp de Laia en la app. Copia el texto y envíaselo.</p>'}
     ${!isShared()&&b.wa?`<a class="btn huge" href="${esc(waTo(b.wa,familyText(c)))}" target="_blank" rel="noopener">Enviar a la familia</a>`:''}
     <button class="btn block" data-act="copyMsg">Copiar texto</button>
     <button class="btn block" data-act="media" data-id="${c.id}">${IC2.camera} Fotos y vídeos${U.media[c.id]?' · enlace listo':''}</button>
@@ -1848,7 +1855,7 @@ function mediaSheet(){
     x.st==='ok'?'Subido':x.st==='err'?'Error':x.st==='wait'?'En cola':Math.round(x.pct)+' %'} · ${mb(x.size)}</span></div>
     <div class="mq-bar"><i style="width:${x.st==='ok'?100:x.pct}%"></i></div>${x.st==='err'?`<span class="small" style="color:var(--red)">${esc(x.err)}</span>`:''}</div>`;
   return sheet('Fotos y vídeos',`
-    <p class="small muted">Se guardan en el Google Drive de la escuela, en una carpeta para esta clase. La familia las ve con un enlace, sin cuenta.
+    <p class="small muted">Se guardan en una carpeta de esta clase. La familia las ve con un enlace, sin cuenta.
       Sube solo si la familia ha dado permiso para fotos.</p>
     <button class="btn huge primary" data-act="mediaPick" data-id="${c.id}">${IC2.camera} Añadir fotos o vídeos</button>
     ${q.length?`<div class="mq">${q.map(row).join('')}</div>`:''}
@@ -1858,7 +1865,7 @@ function mediaSheet(){
     ${M.err?`<p class="err">${esc(M.err)}</p>`:''}
     ${link?`${!isShared()&&b.wa?`<a class="btn huge" href="${esc(waTo(b.wa,`Hola ${fn1(b.client)}, soy ${fn1(U.me.name)}, de Eth Sànglier. Aquí tenéis las fotos y vídeos de la clase: ${link}`))}" target="_blank" rel="noopener">Enviar enlace a la familia</a>`:''}
       <div class="actions"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir carpeta</a><button class="btn" data-act="mediaCopy">Copiar enlace</button></div>`:''}
-    <button class="btn block ghost" data-act="${U.modal.back?'mediaBack':'closeSheet'}">${U.modal.back?'Volver al resumen':'Hecho'}</button>`,
+    <button class="btn block ghost" data-act="${U.modal.back?'mediaBack':'closeSheet'}">${U.modal.back?(U.modal.back.type==='close'?'Volver a Terminar clase':'Volver al resumen'):'Hecho'}</button>`,
     `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
 }
 async function mediaLoad(M){
@@ -1870,7 +1877,7 @@ function mediaPaint(M,i){const x=M.queue[i],el=$('mq-'+i);if(!el||U.modal!==M)re
   el.querySelector('.mq-bar i').style.width=x.pct+'%';el.querySelector('.mq-t .small').textContent=`${Math.round(x.pct)} % · ${mb(x.size)}`}
 function putFile(url,file,onp){return new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('PUT',url);
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total*100)};
-  x.onload=()=>x.status>=200&&x.status<300?ok():bad(new Error(x.status===403||x.status===507?'El Drive de la escuela está lleno.':'Google no ha aceptado el archivo.'));
+  x.onload=()=>x.status>=200&&x.status<300?ok():bad(new Error(x.status===403||x.status===507?'No queda espacio para más fotos. Avisa a Xema.':'No se ha podido subir este archivo.'));
   x.onerror=()=>bad(new Error('Se ha cortado la conexión.'));x.send(file)})}
 async function mediaRun(M){
   if(M.running)return;M.running=true;
@@ -2113,7 +2120,7 @@ const ACT={
     try{await api('profiles',{method:'POST',body:{name:N.name,pin:N.pin,role:N.role,disciplines:N.role===OCC?[]:N.disciplines,email:N.role===OCC?'':N.email,phone:N.role===OCC?'':N.phone,notify:N.role===OCC?[]:N.notify.filter(x=>x!=='Reparto'||N.role===ADMIN)}});
       toast(`${N.name} creado · PIN ${N.pin}`);U.modal=null;U.profiles=null;U.team=null;U.notify=null;invalidate();render()}catch(e){N.saving=false;N.err=e.message;render()}},
   scrim:(d,el,e)=>{if(e.target===el&&!['close','newClass','moreDays'].includes(U.modal?.type)){U.modal=null;render()}},
-  media:d=>{const back=U.modal?.type==='sent'?{type:'sent',id:d.id,fresh:U.modal.fresh}:null;
+  media:d=>{const t=U.modal?.type,back=t==='sent'?{type:'sent',id:d.id,fresh:U.modal.fresh}:t==='close'?{type:'close'}:null;if(t==='close')stopRec();
     const M={type:'media',id:d.id,queue:[],files:null,folderUrl:U.media[d.id]||'',back};U.modal=M;render();mediaLoad(M)},
   mediaBack:()=>{U.modal=U.modal.back;render()},
   mediaPick:()=>{const M=U.modal,inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='image/*,video/*';

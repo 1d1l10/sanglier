@@ -45,7 +45,7 @@ async function withTable(fn) {
     catch (c) {
       if (/duplicate|already|exist/i.test(c.message)) { tableOk = true; throw e; }   // the table is there: the problem was something else
       console.error("cancel table: could not create it", c.message);
-      throw new Refused(503, `Falta la tabla «${TABLE}» en Airtable. Pide a Laia o Xema que la creen (está explicado en LEEME.txt).`);
+      throw new Refused(503, "Ahora mismo no se puede pedir esto desde la app. Escribe a Laia.", `Falta la tabla «${TABLE}» en Airtable (ver LEEME.txt).`);
     }
     tableOk = true; return fn();
   }
