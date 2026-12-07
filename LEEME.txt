@@ -82,9 +82,12 @@ Photos and videos of a class (stored in the school's own Google Drive)
   2. OAuth consent screen: External (or Internal if the school has Google Workspace), app name "Eth Sanglier staff",
      scope .../auth/drive.file, then PUBLISH the app ("In production"). In "Testing" the token dies after 7 days.
      drive.file is a non-sensitive scope: Google does not ask for a review.
-  3. Credentials > Create credentials > OAuth client ID > type "Desktop app". Copy the client ID and secret.
-  4. On a computer: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... node scripts/google-drive-token.mjs
-     open the link it prints, accept as the school's account, copy the GOOGLE_REFRESH_TOKEN it prints.
+  3. Credentials > Create credentials > OAuth client ID > type "Web application",
+     authorised redirect URI: https://developers.google.com/oauthplayground . Copy the client ID and secret.
+  4. Refresh token, no install needed: developers.google.com/oauthplayground > gear icon > "Use your own OAuth credentials"
+     (paste ID + secret) > in "Input your own scopes" type https://www.googleapis.com/auth/drive.file > Authorize APIs >
+     accept as the school's account > "Exchange authorization code for tokens" > copy the Refresh token.
+     (Alternative with Node and a "Desktop app" client: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... node scripts/google-drive-token.mjs)
   5. Put the three values in Netlify (mark them secret) and deploy again.
   The app only sees the folders it created itself, nothing else in that Drive.
   If a Google Workspace admin blocks sharing outside the school, the folder link will not open for families.
