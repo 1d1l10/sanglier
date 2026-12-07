@@ -14,7 +14,8 @@ const DRIVE = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 const FOLDER = "application/vnd.google-apps.folder";
 
-export class MediaError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+const FULL = "No queda espacio para más fotos. Avisa a Xema.", BUSY = "No se ha podido subir. Prueba otra vez en un minuto.";
+export class MediaError extends Error { constructor(status, msg, tech) { super(msg); this.status = status; this.tech = tech; } }
 
 export const mediaReady = () => !!(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET") && env("GOOGLE_REFRESH_TOKEN"));
 
@@ -31,7 +32,7 @@ async function accessToken() {
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.access_token) {
     console.error("drive-token", r.status, d.error, d.error_description);
-    throw new MediaError(502, "Google Drive no acepta la conexión de la app. Avisa a Laia (hay que renovar el permiso).");
+    throw new MediaError(502, "Ahora no se pueden subir fotos. Avisa a Xema.", `Google rechaza GOOGLE_REFRESH_TOKEN (${d.error || r.status}): renovar el token o publicar la app OAuth.`);
   }
   cached = { token: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000 };
   return cached.token;
@@ -45,8 +46,8 @@ async function drive(path, { method = "GET", body, params } = {}) {
   const d = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (!r.ok) {
     console.error("drive", method, path, r.status, d?.error?.message);
-    if (r.status === 403 && /quota|storage/i.test(d?.error?.message || "")) throw new MediaError(507, "El Google Drive de la escuela está lleno. Avisa a Laia.");
-    throw new MediaError(502, "Google Drive no responde. Prueba en un minuto.");
+    if (r.status === 403 && /quota|storage/i.test(d?.error?.message || "")) throw new MediaError(507, FULL, "Google Drive lleno.");
+    throw new MediaError(502, BUSY, `Google Drive ${r.status}: ${d?.error?.message || ""}`);
   }
   return d;
 }
@@ -105,8 +106,8 @@ export async function startUpload(classId, info, { name, type, size }, origin) {
   if (!r.ok || !url) {
     const d = await r.json().catch(() => ({}));
     console.error("drive-upload-start", r.status, d?.error?.message);
-    if (/quota|storage/i.test(d?.error?.message || "")) throw new MediaError(507, "El Google Drive de la escuela está lleno. Avisa a Laia.");
-    throw new MediaError(502, "Google Drive no responde. Prueba en un minuto.");
+    if (/quota|storage/i.test(d?.error?.message || "")) throw new MediaError(507, FULL, "Google Drive lleno.");
+    throw new MediaError(502, BUSY, `Google Drive ${r.status} al abrir la subida: ${d?.error?.message || ""}`);
   }
   return { uploadUrl: url, folderUrl: folder.webViewLink };
 }

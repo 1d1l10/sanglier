@@ -24,7 +24,8 @@ import { REASONS, listRequests, requestCancel, withdrawCancel, decideCancel } fr
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
 });
-const err = (status, message) => json({ error: message }, status);
+// message: plain words for everyone. tech: the technical reason, which the app shows only to Xema and the test profile.
+const err = (status, message, tech) => json({ error: message, ...(tech ? { tech } : {}) }, status);
 
 /* ---------------- auth ---------------- */
 const b64u = b => Buffer.from(b).toString("base64url");
@@ -46,7 +47,7 @@ export default async (req, context) => {
   try {
     const missing = ["AIRTABLE_TOKEN", "AIRTABLE_BASE_ID", "STAFF_SECRET"].filter(k => !env(k));
     if (missing.length)      // names only, never values; on the Free plan a "secret" variable can arrive empty in functions
-      return err(500, `Netlify no le pasa a la app: ${missing.join(", ")}. Revisa esas variables y vuelve a desplegar.`);
+      return err(500, "La app no está disponible ahora mismo. Avisa a Xema.", `Netlify no le pasa a la app: ${missing.join(", ")}. Revisa esas variables y vuelve a desplegar.`);
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/api\/staff\/?/, "").split("/").filter(Boolean);
     const [route, id] = parts;
@@ -104,7 +105,7 @@ export default async (req, context) => {
     if (route === "push") {
       if (req.method === "GET" && id === "key") return json({ key: pushReady() ? env("VAPID_PUBLIC_KEY") : "" });
       if (isShared) return err(403, "Los perfiles compartidos no reciben notificaciones.");
-      if (!pushReady()) return err(400, "Las notificaciones todavía no están configuradas en Netlify.");
+      if (!pushReady()) return err(400, "Las notificaciones todavía no están activadas.", "Faltan VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY en Netlify.");
       const body = await req.json().catch(() => ({}));
       if (req.method === "POST" && id === "subscribe") {
         const sub = cleanSubscription(body.subscription);
@@ -214,7 +215,7 @@ export default async (req, context) => {
 
     /* ---------- photos and videos of a class: straight from the phone to the school's Google Drive (lib/staff-media.mjs) ---------- */
     if (route === "media" && id) {
-      if (!mediaReady()) return err(503, "Falta conectar el Google Drive de la escuela (ver LEEME).");
+      if (!mediaReady()) return err(503, "Las fotos todavía no están activadas. Avisa a Xema.", "Faltan GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN en Netlify (ver LEEME).");
       const r = await getRow(id), f = r.fields, owner = f[F.oProf]?.name || f[F.oProf];
       if (!(f[F.oRes] || []).length) return err(400, "Eso es un bloqueo, no una clase.");
       if (owner !== me.name && !isAdmin) return err(403, "Esa clase no es tuya.");
@@ -386,9 +387,9 @@ export default async (req, context) => {
         }
         const sent = [];
         for (const item of mine) {
-          if (item.channel === "Email" && !S.emailReady) { sent.push("Email: falta configurar el envío de email en Netlify"); continue; }
-          if (item.channel === "WhatsApp" && !S.whatsappReady) { sent.push("WhatsApp: falta configurar WhatsApp en Netlify"); continue; }
-          if (item.channel === "Push" && !S.pushReady) { sent.push("Notificación: falta configurar las claves VAPID en Netlify"); continue; }
+          if (item.channel === "Email" && !S.emailReady) { sent.push("Email: todavía no está activado"); continue; }
+          if (item.channel === "WhatsApp" && !S.whatsappReady) { sent.push("WhatsApp: todavía no está activado"); continue; }
+          if (item.channel === "Push" && !S.pushReady) { sent.push("Notificación: todavía no está activada"); continue; }
           try { await deliver(item, { test: true }); sent.push(`${item.channel}: enviado a ${item.channel === "Email" ? item.to : item.channel === "Push" ? item.to : "+" + item.to}`);
             try { await logWrite({ ...item, key: item.key + "|TEST" + Date.now() }, k, date, "Enviado", "Prueba de " + me.name); } catch {}
           } catch (e) { sent.push(`${item.channel}: error (${e.message})`); }
@@ -405,7 +406,7 @@ export default async (req, context) => {
       if (sub === "clients" && req.method === "POST" && pid === "test") {   // send one sample reminder to an address the admin types
         const { kind = "c7", lang = "es", to = "" } = await req.json().catch(() => ({}));
         if (!validEmail(to)) return err(400, "Escribe un email válido.");
-        if (!setupState().emailReady) return err(400, "Falta configurar el envío de email en Netlify.");
+        if (!setupState().emailReady) return err(400, "El envío de emails todavía no está activado.", "Faltan RESEND_API_KEY / MAIL_FROM en Netlify.");
         const m = sampleMessages({ lang: langOf(lang), name: firstName(me.name), date: addDays(madridToday(), kind === "c7" ? 7 : kind === "c1" ? 1 : 0), points: await loadPoints() }).find(x => x.kind === kind);
         if (!m) return err(400, "Tipo de aviso no válido.");
         await sendEmail(to, { ...m, subject: "[PRUEBA] " + m.subject });
@@ -483,8 +484,8 @@ export default async (req, context) => {
 
     return err(404, "Ruta no encontrada.");
   } catch (e) {
-    if (e instanceof Refused || e instanceof MediaError) return err(e.status, e.message);
+    if (e instanceof Refused || e instanceof MediaError) return err(e.status, e.message, e.tech);
     console.error("staff-api", e);
-    return err(e.status === 422 ? 400 : 502, "No se ha podido hablar con Airtable. Prueba otra vez en un minuto.");
+    return err(e.status === 422 ? 400 : 502, "No se ha podido guardar ni cargar. Prueba otra vez en un minuto.", `Airtable: ${String(e.message || e).slice(0, 200)}`);
   }
 };
