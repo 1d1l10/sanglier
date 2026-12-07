@@ -856,6 +856,7 @@ const DEMO={
     const me=U.me;
     if(route==='login'){const p=this.profiles[Number(String(body.pin)[0])%this.profiles.length];if(!p)throw new Error('PIN incorrecto.');
       return {token:'demo',me:{id:'demo-'+p.name,name:p.name,role:p.role,photo:'',teaches:p.name!=='Laia'},laiaWa:'34600000000'};}
+    if(route==='calendar'){const u=k=>`${location.origin}/api/staff/cal/${k}.demo.ics`;return {mine:u('p'),...(me.role===ADMIN?{team:u('t')}:{})}}
     if(route==='profiles'){
       if(!this.plist)this.plist=[...this.profiles.map(p=>({id:'demo-'+p.name,name:p.name,pin:p.pin,role:p.role,active:true,disciplines:p.role===OCC||p.name==='Laia'?[]:['Esquí'],photo:'',...(this.contact[p.name]||{email:'',phone:'',notify:[]})})),
         ...['Zapico','Kike','Bakartxo','David'].map((n,i)=>({id:'demo-'+n,name:n,pin:'',role:'Instructor',active:true,disciplines:i<2?['Snowboard']:['Esquí'],photo:'',...(this.contact[n]||{email:'',phone:'',notify:[]})}))];
@@ -1179,9 +1180,35 @@ function accountSheet(){
   const m=U.me,on=PUSH.state==='on';
   return sheet('Tu cuenta',`<div class="acct">${avatar(m.name,m.photo,'lg')}<div><b>${esc(m.name)}</b><span class="muted">${esc(m.role)}</span></div></div>
     <div class="group">${isShared()?'':cell('data-act="pushSheet"',ICON.avisos,'#FF3B30','Notificaciones',on?'Activadas':'Desactivadas')}
+      ${isShared()?'':cell('data-act="calSheet"',ICON.mes,'#007AFF','Añadir a mi calendario','iPhone · Google')}
       ${cell('data-act="logout"',ICON.out,'#8E8E93','<span class="red">Cerrar sesión</span>','',false)}</div>
     ${isShared()?'':`<p class="group-f">${on?'Te llega el aviso de tus clases la noche antes y por la mañana.':'Activa las notificaciones para recibir tus clases la noche antes y por la mañana.'}</p>`}`);
 }
+/* ---- the classes in the phone's own calendar (subscribed iCal link, read only) ---- */
+const webcal=u=>String(u||'').replace(/^https?:/,'webcal:');
+const gcalAdd=u=>'https://calendar.google.com/calendar/render?cid='+encodeURIComponent(webcal(u));
+function calSheet(){
+  const C=U.modal,L=C.links,isAndroid=/Android/i.test(navigator.userAgent);
+  if(!L) return sheet('Añadir a mi calendario',C.err?`<p class="err">${esc(C.err)}</p><button class="btn block ghost" data-act="closeSheet">Cerrar</button>`:'<p class="loading">Cargando…</p>');
+  const which=C.team&&L.team?L.team:L.mine;
+  const ios=`<a class="btn huge primary" href="${esc(webcal(which))}">Añadir al calendario del iPhone</a>
+      <p class="small muted">Se abre el iPhone y pregunta «¿Suscribirse?»: toca <b>Suscribirse</b>. Si ves la opción <b>Eliminar alertas</b>, déjala apagada para que te avise.</p>`;
+  const google=`<a class="btn ${isAndroid?'huge primary':'block'}" href="${esc(gcalAdd(which))}" target="_blank" rel="noopener">Añadir a Google Calendar</a>
+      <p class="small muted">Se abre Google Calendar: confirma <b>Añadir</b>. Si no funciona desde el móvil, abre calendar.google.com en un ordenador › <b>Otros calendarios</b> › <b>+</b> › <b>Desde URL</b> y pega el enlace.
+      En Android, después abre la app Calendario › Ajustes › «${C.team?'Eth Sànglier · Equipo':'Eth Sànglier · Mis clases'}» y activa <b>Sincronizar</b>.</p>
+      <p class="small muted">Google no copia los avisos de un calendario suscrito: ponlos tú en Google Calendar › Ajustes › ese calendario › <b>Notificaciones de eventos</b>. Y Google puede tardar unas horas en mostrar un cambio de última hora: mira siempre la app el mismo día.</p>`;
+  return sheet('Añadir a mi calendario',`<div class="form">
+    <p>${C.team?'Todas las clases del equipo':'Tus clases'} aparecen solas en el calendario del móvil, con la hora, el cliente y el punto de encuentro${C.team?'':', y un aviso la tarde antes y 1 hora antes'}. Cuando una clase cambia en la app, el calendario se actualiza solo.</p>
+    ${L.team?`<div class="chips"><button type="button" class="chip" data-act="calWhich" data-v="mine" aria-pressed="${!C.team}">Mis clases</button><button type="button" class="chip" data-act="calWhich" data-v="team" aria-pressed="${!!C.team}">Todo el equipo</button></div>`:''}
+    ${isAndroid?google+ios:ios+google}
+    <button class="btn block" data-act="calCopy">Copiar enlace</button>
+    <p class="small muted">El enlace es solo tuyo: no lo compartas. Si se ha enviado a quien no debía, cámbialo y vuelve a añadirlo.</p>
+    ${C.err?`<p class="err">${esc(C.err)}</p>`:''}
+    ${C.confirmReset?`<button class="btn block danger" data-act="calReset" ${C.busy?'disabled':''}>${C.busy?'Cambiando…':'Sí, anular el enlace actual'}</button>`
+      :`<button class="btn block ghost danger" data-act="calReset">Cambiar enlace</button>`}
+    <button class="btn block ghost" data-act="closeSheet">Cerrar</button></div>`,'Solo lectura: las clases se cambian en la app');
+}
+async function calLoad(C){try{C.links=await api('calendar')}catch(e){C.err=e.message}if(U.modal===C)render()}
 function dateNav(){
   const d=U.date,isT=d===today();
   return `<div class="datebar"><div class="datenav">
@@ -1889,6 +1916,7 @@ function modalView(){
   if(!U.modal) return '';
   if(U.modal.type==='push') return pushSheet();
   if(U.modal.type==='account') return accountSheet();
+  if(U.modal.type==='cal') return calSheet();
   if(U.modal.type==='pinList') return pinListSheet();
   if(U.modal.type==='close') return closeSheet();
   if(U.modal.type==='sent') return sentSheet();
@@ -2013,6 +2041,13 @@ const ACT={
   copyMsg:async()=>{const t=$('msg-text');try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){t.select();toast('Mantén pulsado y copia')}},
   closeSheet:()=>{stopRec();U.modal=null;U.rep=null;render()},
   account:()=>{U.modal={type:'account'};render();if(PUSH.state==='checking')pushCheck()},
+  calSheet:()=>{const C={type:'cal',links:null,team:false};U.modal=C;render();calLoad(C)},
+  calWhich:d=>{U.modal.team=d.v==='team';render()},
+  calCopy:async()=>{const C=U.modal,u=C.team&&C.links.team?C.links.team:C.links.mine;try{await navigator.clipboard.writeText(u);toast('Enlace copiado')}catch(e){toast('No se pudo copiar')}},
+  calReset:async()=>{const C=U.modal;if(!C.confirmReset){C.confirmReset=true;render();return}
+    C.busy=true;C.err='';render();
+    try{C.links=await api('calendar/reset',{method:'POST'});C.confirmReset=false;toast('Enlace nuevo. Quita el calendario antiguo del móvil y añade este.')}catch(e){C.err=e.message}
+    C.busy=false;render()},
   retry:()=>{U.failed={};render()},
   refresh:()=>{invalidate();U.team=null;render()},
   pDisc:d=>{const p=U.profiles.find(x=>x.id===d.id);readProf(p);const i=p.disciplines.indexOf(d.v);i>=0?p.disciplines.splice(i,1):p.disciplines.push(d.v);render()},

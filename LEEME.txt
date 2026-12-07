@@ -70,6 +70,17 @@ Reminders to clients (paid bookings only, by email, and by WhatsApp if NOTIFY_CL
 - WhatsApp needs one approved template per reminder and language: recordatorio_7d_es, recordatorio_1d_es, … (_en, _fr, _ca)
   with 4 variables: {{1}} name, {{2}} day and time, {{3}} meeting point, {{4}} link (7d: Laia's WhatsApp; 1d: map).
 
+Classes in the phone's calendar (iPhone, Google Calendar, Outlook)
+- Each person: avatar (top right) > "Añadir a mi calendario" > "Añadir al calendario del iPhone" (or Google).
+  Their classes then appear in the phone's own calendar with time, client, meeting point, and a reminder
+  the evening before (19:00) and 1 hour before. Read only: classes are still changed in the app.
+- Administración also gets "Todo el equipo": every class of every teacher, without reminders.
+- iPhone refreshes the calendar often. Google refreshes subscribed calendars only every few hours and ignores
+  the reminders in them (set "Notificaciones de eventos" for that calendar in Google Calendar settings).
+- Each link is private. "Cambiar enlace" makes a new one and the old one stops working at once
+  (it adds 1 to Profesores > "Calendario", a number column created automatically; create it by hand if the token
+  has no schema.bases:write). Deactivating a profile also stops its links. Changing STAFF_SECRET changes every link.
+
 Photos and videos of a class (stored in the school's own Google Drive)
 - Teacher: on a class, ⋯ > "Fotos y vídeos" (or the button after "Terminar clase") > "Añadir fotos o vídeos".
   Each file goes from the phone straight to Google Drive (it never passes through Netlify), with a progress bar.
