@@ -1214,7 +1214,7 @@ function classCard(c,{own=true,showTeacher=false}={}){
     ${c.done?`<p class="report"><span>${esc(c.summary)}</span><span class="muted">Cerrada por ${esc(c.closedBy)}</span></p>`:''}
     ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button><button class="btn sm" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button></div>`
       :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button><button class="btn block" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button>${pend||isShared()?'':cxlBox(c)}`)
-      :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}</div>`}
+      :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}${isAdmin()?`<button class="btn sm" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button>`:''}</div>`}
   </article></div>`;
 }
 
@@ -1811,6 +1811,8 @@ function closeSheet(){
         <button type="button" class="chip" data-act="repCash" data-v="yes" aria-pressed="${R.cashMode==='yes'}">Sí, he cobrado</button></div>
       ${R.cashMode==='yes'?`<div class="cashbox"><input class="inp" id="rp-cash" type="text" inputmode="decimal" placeholder="0 €" value="${esc(R.cash||'')}" autocomplete="off" aria-label="Importe cobrado en euros">
         ${!isShared()&&b.pending>0?`<div class="chips"><button type="button" class="chip sm" data-act="repCashAll" data-v="${b.pending}">Todo (${eur(b.pending)})</button></div>`:''}</div>`:''}</div>
+    <div class="step"><h3><b>6</b>Fotos y vídeos <span class="muted small">(opcional)</span></h3>
+      <button type="button" class="btn block" data-act="media" data-id="${c.id}">${IC2.camera}${U.media[c.id]?'Fotos y vídeos · añadir más':'Subir fotos o vídeos de la clase'}</button></div>
     <p class="err" id="form-err">${esc(R.err||'')}</p>
     <button class="btn huge primary" data-act="saveClose" ${R.saving?'disabled':''}>${R.saving?'Guardando…':'Guardar y cerrar clase'}</button>`,
     `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
@@ -1858,7 +1860,7 @@ function mediaSheet(){
     ${M.err?`<p class="err">${esc(M.err)}</p>`:''}
     ${link?`${!isShared()&&b.wa?`<a class="btn huge" href="${esc(waTo(b.wa,`Hola ${fn1(b.client)}, soy ${fn1(U.me.name)}, de Eth Sànglier. Aquí tenéis las fotos y vídeos de la clase: ${link}`))}" target="_blank" rel="noopener">Enviar enlace a la familia</a>`:''}
       <div class="actions"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir carpeta</a><button class="btn" data-act="mediaCopy">Copiar enlace</button></div>`:''}
-    <button class="btn block ghost" data-act="${U.modal.back?'mediaBack':'closeSheet'}">${U.modal.back?'Volver al resumen':'Hecho'}</button>`,
+    <button class="btn block ghost" data-act="${U.modal.back?'mediaBack':'closeSheet'}">${U.modal.back?(U.modal.back.type==='close'?'Volver a Terminar clase':'Volver al resumen'):'Hecho'}</button>`,
     `${esc(b.client||'')} · ${esc(fmtDate(c.date))} · ${esc(c.start)}–${esc(c.end)}`);
 }
 async function mediaLoad(M){
@@ -2113,7 +2115,7 @@ const ACT={
     try{await api('profiles',{method:'POST',body:{name:N.name,pin:N.pin,role:N.role,disciplines:N.role===OCC?[]:N.disciplines,email:N.role===OCC?'':N.email,phone:N.role===OCC?'':N.phone,notify:N.role===OCC?[]:N.notify.filter(x=>x!=='Reparto'||N.role===ADMIN)}});
       toast(`${N.name} creado · PIN ${N.pin}`);U.modal=null;U.profiles=null;U.team=null;U.notify=null;invalidate();render()}catch(e){N.saving=false;N.err=e.message;render()}},
   scrim:(d,el,e)=>{if(e.target===el&&!['close','newClass','moreDays'].includes(U.modal?.type)){U.modal=null;render()}},
-  media:d=>{const back=U.modal?.type==='sent'?{type:'sent',id:d.id,fresh:U.modal.fresh}:null;
+  media:d=>{const t=U.modal?.type,back=t==='sent'?{type:'sent',id:d.id,fresh:U.modal.fresh}:t==='close'?{type:'close'}:null;if(t==='close')stopRec();
     const M={type:'media',id:d.id,queue:[],files:null,folderUrl:U.media[d.id]||'',back};U.modal=M;render();mediaLoad(M)},
   mediaBack:()=>{U.modal=U.modal.back;render()},
   mediaPick:()=>{const M=U.modal,inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='image/*,video/*';
