@@ -26,6 +26,9 @@ No npm packages: you can still drag this folder onto Netlify, or link the GitHub
      Twilio: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WA_FROM (e.g. 14155238886) or TWILIO_MESSAGING_SERVICE_SID,
              TWILIO_TEMPLATES = {"aviso_clases":"HX...","recordatorio_7d_es":"HX...", ...}  (Content SIDs of approved templates)
 
+   Photos and videos of the classes (school's Google Drive, see "Photos and videos" below)
+     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
+
    Email (Resend): RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO (optional)
    Sending switches: NOTIFY_ON=1, NOTIFY_DRYRUN=1 (test), NOTIFY_CLIENTS=1, NOTIFY_CLIENT_WA=1 (see netlify/lib/staff-notify.mjs)
    Client reminders: NOTIFY_CLIENT_AT (default 10:00, the 7-day one), NOTIFY_CLIENT_NIGHT (default 19:00, the evening-before one),
@@ -66,5 +69,27 @@ Reminders to clients (paid bookings only, by email, and by WhatsApp if NOTIFY_CL
   The name must appear in the booking's "Punto de encuentro". Changes apply at once, no deploy.
 - WhatsApp needs one approved template per reminder and language: recordatorio_7d_es, recordatorio_1d_es, … (_en, _fr, _ca)
   with 4 variables: {{1}} name, {{2}} day and time, {{3}} meeting point, {{4}} link (7d: Laia's WhatsApp; 1d: map).
+
+Photos and videos of a class (stored in the school's own Google Drive)
+- Teacher: on a class, ⋯ > "Fotos y vídeos" (or the button after "Terminar clase") > "Añadir fotos o vídeos".
+  Each file goes from the phone straight to Google Drive (it never passes through Netlify), with a progress bar.
+  Then "Enviar enlace a la familia" opens WhatsApp with the folder link. The family needs no Google account.
+- In Drive: folder "Eth Sànglier · Fotos y vídeos de clases", one folder per class (date · time · client · teacher),
+  each shared as "anyone with the link can view". Delete old folders by hand when the Drive fills up.
+- Only upload if the family gave permission for photos (minors).
+- Setup, once (15 min):
+  1. console.cloud.google.com, signed in as the school: new project > APIs & Services > Library > enable "Google Drive API".
+  2. OAuth consent screen: External (or Internal if the school has Google Workspace), app name "Eth Sanglier staff",
+     scope .../auth/drive.file, then PUBLISH the app ("In production"). In "Testing" the token dies after 7 days.
+     drive.file is a non-sensitive scope: Google does not ask for a review.
+  3. Credentials > Create credentials > OAuth client ID > type "Web application",
+     authorised redirect URI: https://developers.google.com/oauthplayground . Copy the client ID and secret.
+  4. Refresh token, no install needed: developers.google.com/oauthplayground > gear icon > "Use your own OAuth credentials"
+     (paste ID + secret) > in "Input your own scopes" type https://www.googleapis.com/auth/drive.file > Authorize APIs >
+     accept as the school's account > "Exchange authorization code for tokens" > copy the Refresh token.
+     (Alternative with Node and a "Desktop app" client: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... node scripts/google-drive-token.mjs)
+  5. Put the three values in Netlify (mark them secret) and deploy again.
+  The app only sees the folders it created itself, nothing else in that Drive.
+  If a Google Workspace admin blocks sharing outside the school, the folder link will not open for families.
 
 Tests (no network): node --test tests/*.test.mjs
