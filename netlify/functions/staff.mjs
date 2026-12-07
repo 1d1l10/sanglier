@@ -43,8 +43,9 @@ function verify(token) {
 /* ---------------- handler ---------------- */
 export default async (req, context) => {
   try {
-    if (!env("AIRTABLE_TOKEN") || !env("AIRTABLE_BASE_ID") || !env("STAFF_SECRET"))
-      return err(500, "Falta configurar AIRTABLE_TOKEN, AIRTABLE_BASE_ID o STAFF_SECRET en Netlify.");
+    const missing = ["AIRTABLE_TOKEN", "AIRTABLE_BASE_ID", "STAFF_SECRET"].filter(k => !env(k));
+    if (missing.length)      // names only, never values; on the Free plan a "secret" variable can arrive empty in functions
+      return err(500, `Netlify no le pasa a la app: ${missing.join(", ")}. Revisa esas variables y vuelve a desplegar.`);
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/api\/staff\/?/, "").split("/").filter(Boolean);
     const [route, id] = parts;
