@@ -1212,8 +1212,8 @@ function classCard(c,{own=true,showTeacher=false}={}){
     ${!isShared()&&b.pending>0?`<p class="money"><span><small>${c.done?'Aún pendiente':'Pendiente de cobrar'}</small><b>${eur(b.pending)}</b></span><span class="small">${c.done?'':'Cóbralo al terminar si te pagan en efectivo'}</span></p>`:''}
     ${c.done&&c.cash>0?`<p class="money ok"><span><small>Cobrado en efectivo</small><b>${eur(c.cash)}</b></span></p>`:''}
     ${c.done?`<p class="report"><span>${esc(c.summary)}</span><span class="muted">Cerrada por ${esc(c.closedBy)}</span></p>`:''}
-    ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button></div>`
-      :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button>${pend||isShared()?'':cxlBox(c)}`)
+    ${own?(c.done?`<div class="actions"><span class="pill ok">Hecha</span><button class="btn sm" data-act="resend" data-id="${c.id}">Enviar resumen</button><button class="btn sm" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button></div>`
+      :`<button class="btn huge ${pend?'primary':'navy'}" data-act="close" data-id="${c.id}">Terminar clase</button><button class="btn block" data-act="media" data-id="${c.id}">${IC2.camera}Fotos y vídeos</button>${pend||isShared()?'':cxlBox(c)}`)
       :`<div class="actions">${c.done?'<span class="pill ok">Hecha</span>':pend?'<span class="pill bad">Sin cerrar</span>':'<span class="pill">Programada</span>'}</div>`}
   </article></div>`;
 }
