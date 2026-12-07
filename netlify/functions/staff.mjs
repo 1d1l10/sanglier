@@ -17,6 +17,7 @@ import { waNumber, validEmail } from "../lib/staff-digest.mjs";
 import { Refused, createClass, extendClass, addDays_ as addBookingDays, recentChanges } from "../lib/staff-classes.mjs";
 import { parseAmount, checkCash, applyCash, cashLedger, handover, moneyPanel } from "../lib/staff-cash.mjs";
 import { mediaReady, startUpload, listMedia, MediaError } from "../lib/staff-media.mjs";
+import { serveFeed, calLinks, readVersion, bumpVersion } from "../lib/staff-calendar.mjs";
 import { REASONS, listRequests, requestCancel, withdrawCancel, decideCancel } from "../lib/staff-cancel.mjs";
 
 /* ---------------- helpers ---------------- */
@@ -54,6 +55,9 @@ export default async (req, context) => {
 
     /* the "I'm coming" button in the client reminders: public, protected by a signed link */
     if (route === "confirm" && req.method === "GET") return confirmAttendance(url.searchParams.get("r"), url.searchParams.get("s"), url.searchParams.get("l"));
+
+    /* the subscribed calendar (iPhone / Google): public, protected by a private signed link, see lib/staff-calendar.mjs */
+    if (route === "cal" && req.method === "GET") return serveFeed(id, url.origin);
 
     /* login: 4-digit PIN (gloves), protected by server-side limits, see lib/staff-auth.mjs */
     if (route === "login" && req.method === "POST") {
@@ -117,6 +121,17 @@ export default async (req, context) => {
         return json({ ok: true, sent: n });
       }
       if (req.method === "GET" && id === "status") return json({ devices: (await readSubs(me.id)).subs.length });
+      return err(404, "Ruta no encontrada.");
+    }
+
+    /* ---------- "Añadir a mi calendario": the private calendar links of this person ---------- */
+    if (route === "calendar") {
+      if (isShared) return err(403, "Los perfiles compartidos no tienen calendario propio.");
+      if (req.method === "GET") return json(calLinks(url.origin, me, await readVersion(me.id)));
+      if (req.method === "POST" && id === "reset") {
+        try { return json(calLinks(url.origin, me, await bumpVersion(me.id))); }
+        catch (e) { return err(e.status === 400 ? 400 : 500, e.status === 400 ? e.message : "No se pudo cambiar el enlace. Prueba en un minuto."); }
+      }
       return err(404, "Ruta no encontrada.");
     }
 
